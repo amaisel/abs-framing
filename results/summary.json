@@ -1,0 +1,273 @@
+{
+  "called_pitches": 2218983,
+  "league_spread": [
+    {
+      "game_year": 2021,
+      "catchers": 67,
+      "sd_init": 1.3014345084972225,
+      "sd_net": 1.3014345084972225,
+      "p90_init": 1.5804138090524036,
+      "p90_net": 1.5804138090524036
+    },
+    {
+      "game_year": 2022,
+      "catchers": 64,
+      "sd_init": 1.3628223180800443,
+      "sd_net": 1.3628223180800443,
+      "p90_init": 1.6060018645782,
+      "p90_net": 1.6060018645782
+    },
+    {
+      "game_year": 2023,
+      "catchers": 68,
+      "sd_init": 1.4123500963598628,
+      "sd_net": 1.4123500963598628,
+      "p90_init": 1.8886917698225594,
+      "p90_net": 1.8886917698225594
+    },
+    {
+      "game_year": 2024,
+      "catchers": 64,
+      "sd_init": 1.2769193392342348,
+      "sd_net": 1.2769193392342348,
+      "p90_init": 1.7479157811200492,
+      "p90_net": 1.7479157811200492
+    },
+    {
+      "game_year": 2025,
+      "catchers": 64,
+      "sd_init": 1.1195644979935746,
+      "sd_net": 1.1195644979935746,
+      "p90_init": 1.0220277516581853,
+      "p90_net": 1.0220277516581853
+    },
+    {
+      "game_year": 2026,
+      "catchers": 69,
+      "sd_init": 1.112901686994271,
+      "sd_net": 1.020445948675701,
+      "p90_init": 1.3585885398019408,
+      "p90_net": 0.12992680447796465
+    }
+  ],
+  "selection_check": [
+    {
+      "pair": "2021-22",
+      "post": 0,
+      "group": "top",
+      "n": 7,
+      "requalified": 6,
+      "share_called_next": 0.11065266623244609
+    },
+    {
+      "pair": "2021-22",
+      "post": 0,
+      "group": "bottom",
+      "n": 7,
+      "requalified": 4,
+      "share_called_next": 0.05125619650025481
+    },
+    {
+      "pair": "2022-23",
+      "post": 0,
+      "group": "top",
+      "n": 7,
+      "requalified": 7,
+      "share_called_next": 0.10166806896643829
+    },
+    {
+      "pair": "2022-23",
+      "post": 0,
+      "group": "bottom",
+      "n": 7,
+      "requalified": 5,
+      "share_called_next": 0.060018430225569935
+    },
+    {
+      "pair": "2023-24",
+      "post": 0,
+      "group": "top",
+      "n": 7,
+      "requalified": 6,
+      "share_called_next": 0.0789455751717897
+    },
+    {
+      "pair": "2023-24",
+      "post": 0,
+      "group": "bottom",
+      "n": 7,
+      "requalified": 5,
+      "share_called_next": 0.06807532851967847
+    },
+    {
+      "pair": "2024-25",
+      "post": 0,
+      "group": "top",
+      "n": 7,
+      "requalified": 6,
+      "share_called_next": 0.09427808429014897
+    },
+    {
+      "pair": "2024-25",
+      "post": 0,
+      "group": "bottom",
+      "n": 7,
+      "requalified": 2,
+      "share_called_next": 0.027160460355976086
+    },
+    {
+      "pair": "2025-26",
+      "post": 1,
+      "group": "top",
+      "n": 7,
+      "requalified": 7,
+      "share_called_next": 0.11980020733201395
+    },
+    {
+      "pair": "2025-26",
+      "post": 1,
+      "group": "bottom",
+      "n": 7,
+      "requalified": 6,
+      "share_called_next": 0.09062293846008859
+    }
+  ],
+  "borderline": [
+    {
+      "game_year": 2021,
+      "called": 370554,
+      "borderline_share": 0.21178829536315893,
+      "games": 2427,
+      "borderline_per_game": 32.33580552121961
+    },
+    {
+      "game_year": 2022,
+      "called": 366941,
+      "borderline_share": 0.21285983305218006,
+      "games": 2429,
+      "borderline_per_game": 32.15603128859613
+    },
+    {
+      "game_year": 2023,
+      "called": 374385,
+      "borderline_share": 0.21489375909825448,
+      "games": 2430,
+      "borderline_per_game": 33.108230452674896
+    },
+    {
+      "game_year": 2024,
+      "called": 366873,
+      "borderline_share": 0.21639913539562736,
+      "games": 2429,
+      "borderline_per_game": 32.684643886372996
+    },
+    {
+      "game_year": 2025,
+      "called": 368845,
+      "borderline_share": 0.2182109015982323,
+      "games": 2430,
+      "borderline_per_game": 33.12181069958848
+    },
+    {
+      "game_year": 2026,
+      "called": 371385,
+      "borderline_share": 0.21068702290076335,
+      "games": 2429,
+      "borderline_per_game": 32.21325648414986
+    }
+  ],
+  "did_init": {
+    "beta_pre": 0.5682290032571985,
+    "delta": -0.1641629405159782,
+    "delta_lo": -0.4088936646439377,
+    "delta_hi": 0.1741087157348129,
+    "beta_post": 0.40406606274122026,
+    "beta_post_lo": 0.21741262375022988,
+    "beta_post_hi": 0.6680826980852776,
+    "n_pairs": 243,
+    "n_catchers": 85
+  },
+  "elite_gap_init": {
+    "gap_field_rate": -0.10470569897086683,
+    "gap_vs_field_rate": -0.2973820655052165,
+    "gap_vs_field_runs_per_season": -1.8049307083773611,
+    "n_top": 5,
+    "rate_prev": 2.336684161120948,
+    "rate_predicted": 1.305612742902595,
+    "rate_actual": 0.9035249784265116,
+    "gap_rate": -0.40208776447608335,
+    "gap_runs_per_season": -2.44043147771114,
+    "gap_wins_per_season": -0.24404314777111402,
+    "share_of_predicted_lost": 0.3079686274983616
+  },
+  "did_net": {
+    "beta_pre": 0.5682290032571985,
+    "delta": -0.23349629260681465,
+    "delta_lo": -0.4637792574896798,
+    "delta_hi": 0.08430957961257413,
+    "beta_post": 0.33473271065038385,
+    "beta_post_lo": 0.16329508923802372,
+    "beta_post_hi": 0.5736996987078609,
+    "n_pairs": 243,
+    "n_catchers": 85
+  },
+  "elite_gap_net": {
+    "gap_field_rate": -1.2452577551212056,
+    "gap_vs_field_rate": -0.4100259777094286,
+    "gap_vs_field_runs_per_season": -2.4886116691096056,
+    "n_top": 5,
+    "rate_prev": 2.336684161120948,
+    "rate_predicted": 1.305612742902595,
+    "rate_actual": -0.34967098992803913,
+    "gap_rate": -1.6552837328306342,
+    "gap_runs_per_season": -10.04657908804225,
+    "gap_wins_per_season": -1.0046579088042251,
+    "share_of_predicted_lost": 1.2678213672690282
+  },
+  "perception": [
+    {
+      "side": "defense",
+      "a": -0.9486816755808924,
+      "b": 0.4917708381820001,
+      "sigma": 2.033467465652993,
+      "m50": 1.9291133225549124,
+      "n": 110551
+    },
+    {
+      "side": "offense",
+      "a": -1.1878772640888973,
+      "b": 0.30331269389122234,
+      "sigma": 3.2969276266381127,
+      "m50": 3.9163453690299823,
+      "n": 87418
+    }
+  ],
+  "challenges_by_side": [
+    {
+      "side": "defense",
+      "challenges_actual": 5784.0,
+      "challenges_observed": 5483.3,
+      "challenges_optimal": 7956.5,
+      "overturns_actual": 3353.0,
+      "overturns_observed": 3185.85,
+      "overturns_optimal": 3516.2,
+      "runs_actual": 562.8232780869638,
+      "runs_observed": 446.8713347814201,
+      "runs_optimal": 629.9986622801842,
+      "runs_left": 67.17538419322045
+    },
+    {
+      "side": "offense",
+      "challenges_actual": 4759.0,
+      "challenges_observed": 4555.95,
+      "challenges_optimal": 7077.2,
+      "overturns_actual": 2327.0,
+      "overturns_observed": 2273.9,
+      "overturns_optimal": 2670.35,
+      "runs_actual": 425.41489336117877,
+      "runs_observed": 297.607991194344,
+      "runs_optimal": 500.0290639051847,
+      "runs_left": 74.61417054400596
+    }
+  ]
+}

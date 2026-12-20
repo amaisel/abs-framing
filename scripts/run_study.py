@@ -80,6 +80,23 @@ def fig_breakeven(dv: pd.DataFrame, out: Path):
     plt.close(fig)
 
 
+def fig_runs_left(by_team: pd.DataFrame, out: Path):
+    d = by_team.sort_values("runs_left")
+    fig, ax = plt.subplots(figsize=(6.4, 5.2))
+    ax.barh(d["team"], d["runs_left"], color=ACCENT, height=0.65)
+    ax.axvline(0, color=MUTED, linewidth=0.8)
+    ax.set_xlabel("Runs below the best feasible challenge policy, 2026", color=INK)
+    ax.set_title("Runs each team left on the table with ABS challenges",
+                 loc="left", fontsize=10, color=INK)
+    ax.tick_params(axis="y", labelsize=7)
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+    ax.tick_params(colors=MUTED)
+    fig.tight_layout()
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--synthetic", action="store_true")
@@ -87,6 +104,7 @@ def main():
     ap.add_argument("--out", default="results")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--boot", type=int, default=2000)
+    ap.add_argument("--sims", type=int, default=20)
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -102,7 +120,15 @@ def main():
     spread = framing.league_spread(cs)
     spread.to_csv(out / "league_spread.csv", index=False)
 
-    summary = {"called_pitches": int(len(df)), "league_spread": spread.to_dict("records")}
+    sel = persistence.selection_check(cs, ABS_YEAR)
+    sel.to_csv(out / "selection_check.csv", index=False)
+    border = df.assign(borderline=df["margin_in"].abs() <= 2.0).groupby("game_year").agg(
+        called=("borderline", "size"), borderline_share=("borderline", "mean"),
+        games=("game_pk", "nunique")).reset_index()
+    border["borderline_per_game"] = border["called"] * border["borderline_share"] / border["games"]
+    border.to_csv(out / "borderline.csv", index=False)
+    summary = {"called_pitches": int(len(df)), "league_spread": spread.to_dict("records"),
+               "selection_check": sel.to_dict("records"), "borderline": border.to_dict("records")}
     for outcome in ("frame_init_rate", "frame_net_rate"):
         pairs = persistence.build_pairs(cs, ABS_YEAR, outcome)
         did = persistence.fit_did(pairs, n_boot=args.boot, seed=args.seed)
@@ -123,14 +149,15 @@ def main():
         opp = challenges.add_belief(opp, perc)
         team_games = 2 * post["game_pk"].nunique()
         dv = challenges.hold_value(opp, team_games)
-        ev = challenges.evaluate(opp, dv)
+        sim = challenges.simulate_policies(post, perc, dv, opp, n_sims=args.sims, seed=args.seed)
         perc.to_csv(out / "perception.csv", index=False)
         dv.to_csv(out / "hold_value.csv", index=False)
-        by_team = challenges.summarize(ev, ["team"]).sort_values("runs_left")
-        by_side = challenges.summarize(ev, ["side"])
+        by_team = challenges.compare_policies(sim, ["team"]).sort_values("runs_left")
+        by_side = challenges.compare_policies(sim, ["side"])
         by_team.to_csv(out / "challenges_by_team.csv", index=False)
         by_side.to_csv(out / "challenges_by_side.csv", index=False)
         fig_breakeven(dv, out / "fig_breakeven.png")
+        fig_runs_left(by_team, out / "fig_runs_left.png")
         summary["perception"] = perc.to_dict("records")
         summary["challenges_by_side"] = by_side.to_dict("records")
 

@@ -26,7 +26,8 @@ def walk(obj, path=""):
 
 def main(game_pk: str) -> None:
     url = f"https://baseballsavant.mlb.com/gf?game_pk={game_pk}"
-    with urllib.request.urlopen(url, timeout=60) as r:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})  # Savant 403s urllib default
+    with urllib.request.urlopen(req, timeout=60) as r:
         feed = json.load(r)
     seen = set()
     for path, value in walk(feed):

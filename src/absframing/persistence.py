@@ -118,7 +118,15 @@ def elite_gap(pairs: pd.DataFrame, top_share: float = 0.10) -> dict:
     predicted = a + b * top["x"]
     per_season_called = top["n_called_next"].mean()
     gap_rate = (top["y"] - predicted).mean()
+    # The same gap for every catcher in the post pair. Net framing loses the
+    # batter-won overturns for all catchers, so the elite loss that a team
+    # would pay to avoid is the top group's gap minus the field's.
+    field_gap = (post["y"] - (a + b * post["x"])).mean()
+    rel = gap_rate - field_gap
     return {
+        "gap_field_rate": field_gap,
+        "gap_vs_field_rate": rel,
+        "gap_vs_field_runs_per_season": rel * per_season_called / 1000.0,
         "n_top": len(top),
         "rate_prev": top["x"].mean(),
         "rate_predicted": predicted.mean(),
@@ -128,3 +136,24 @@ def elite_gap(pairs: pd.DataFrame, top_share: float = 0.10) -> dict:
         "gap_wins_per_season": gap_rate * per_season_called / 1000.0 / RUNS_PER_WIN,
         "share_of_predicted_lost": 1 - top["y"].mean() / predicted.mean(),
     }
+
+
+def selection_check(cs: pd.DataFrame, post_year: int, share: float = 0.10) -> pd.DataFrame:
+    """Did teams keep playing their best and worst framers? For each season, the
+    top and bottom framing deciles among qualified catchers, and how many
+    qualified again the next season with what share of called pitches."""
+    rows = []
+    for year in sorted(cs["game_year"].unique())[:-1]:
+        q = cs[(cs["game_year"] == year) & cs["qualified"]]
+        nxt = cs[cs["game_year"] == year + 1].set_index("fielder_2")
+        total_next = nxt["n_called"].sum()
+        for name, grp in (("top", q[q["frame_init_rate"] >= q["frame_init_rate"].quantile(1 - share)]),
+                          ("bottom", q[q["frame_init_rate"] <= q["frame_init_rate"].quantile(share)])):
+            ids = grp["fielder_2"]
+            n_next = nxt.reindex(ids)["n_called"].fillna(0)
+            rows.append({
+                "pair": f"{year}-{str(year + 1)[-2:]}", "post": int(year + 1 == post_year), "group": name,
+                "n": len(ids), "requalified": int((nxt.reindex(ids)["qualified"] == True).sum()),  # noqa: E712
+                "share_called_next": n_next.sum() / total_next,
+            })
+    return pd.DataFrame(rows)

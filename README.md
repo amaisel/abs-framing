@@ -4,7 +4,7 @@ In 2026 MLB put the Automated Ball-Strike (ABS) challenge system in every park. 
 
 Early-season reporting found elite framers' value down about 20%. That number compares one year's top framers with the next year's, so part of the "drop" is regression to the mean that happens every year. This study measures the drop that ABS actually caused, and asks whether teams are using their challenges well.
 
-**Status:** analysis plan and pipeline done and tested on simulated data. The results from real Statcast data are next. See [the analysis plan](docs/analysis-plan.md), written before any 2026 data was loaded.
+**Status:** run on real Statcast data, 2021–2026. Results: [one-page write-up](docs/writeup.md). The [analysis plan](docs/analysis-plan.md) was written before any 2026 data was loaded; its change log lists every deviation.
 
 ## Questions
 
@@ -26,7 +26,7 @@ Early-season reporting found elite framers' value down about 20%. That number co
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                                   # 10 tests, about 10 seconds
+pytest -q                                   # 11 tests, about 10 seconds
 python scripts/run_study.py --synthetic     # whole pipeline on simulated data with known effects
 ```
 
@@ -34,7 +34,7 @@ On real data (needs network access to baseballsavant.mlb.com):
 
 ```bash
 python -c "from pathlib import Path; from absframing.fetch import fetch_season; [fetch_season(y, Path('data')) for y in range(2021, 2027)]"
-python scripts/inspect_abs_source.py <a 2026 game_pk>   # find the challenge fields
+python scripts/fetch_abs_challenges.py --data-dir data     # 2026 challenges from Savant's game feed
 python scripts/run_study.py --data-dir data
 ```
 
