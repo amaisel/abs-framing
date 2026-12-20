@@ -224,21 +224,57 @@
     "gap_wins_per_season": -1.0046579088042251,
     "share_of_predicted_lost": 1.2678213672690282
   },
+  "sensitivity_sigma": [
+    {
+      "sigma_scale": 0.75,
+      "runs_actual": 988.2381714481426,
+      "runs_observed": 895.4197230285987,
+      "runs_optimal": 1443.038443317037,
+      "left_vs_actual": 454.80027186889447,
+      "left_vs_observed": 547.6187202884383
+    },
+    {
+      "sigma_scale": 1.0,
+      "runs_actual": 988.2381714481426,
+      "runs_observed": 926.0150759314195,
+      "runs_optimal": 1180.8917923408835,
+      "left_vs_actual": 192.65362089274095,
+      "left_vs_observed": 254.87671640946405
+    },
+    {
+      "sigma_scale": 1.25,
+      "runs_actual": 988.2381714481426,
+      "runs_observed": 860.3488191325865,
+      "runs_optimal": 1007.9564421521834,
+      "left_vs_actual": 19.718270704040833,
+      "left_vs_observed": 147.60762301959687
+    },
+    {
+      "sigma_scale": 1.5,
+      "runs_actual": 988.2381714481426,
+      "runs_observed": 736.399076206855,
+      "runs_optimal": 885.5751424191263,
+      "left_vs_actual": -102.66302902901623,
+      "left_vs_observed": 149.17606621227128
+    }
+  ],
   "perception": [
     {
       "side": "defense",
-      "a": -0.9486816755808924,
-      "b": 0.4917708381820001,
-      "sigma": 2.033467465652993,
-      "m50": 1.9291133225549124,
+      "a": -1.3171335942108222,
+      "b": 0.5300120536222022,
+      "c": -0.38779303708988844,
+      "sigma": 1.8867495430826746,
+      "m50": 2.48510120705611,
       "n": 110551
     },
     {
       "side": "offense",
-      "a": -1.1878772640888973,
-      "b": 0.30331269389122234,
-      "sigma": 3.2969276266381127,
-      "m50": 3.9163453690299823,
+      "a": -1.5930859122207524,
+      "b": 0.3159513183939415,
+      "c": -0.410279272267218,
+      "sigma": 3.165044555228466,
+      "m50": 5.042187892485465,
       "n": 87418
     }
   ],
@@ -246,28 +282,28 @@
     {
       "side": "defense",
       "challenges_actual": 5784.0,
-      "challenges_observed": 5483.3,
-      "challenges_optimal": 7956.5,
+      "challenges_observed": 5750.9,
+      "challenges_optimal": 8137.6,
       "overturns_actual": 3353.0,
-      "overturns_observed": 3185.85,
-      "overturns_optimal": 3516.2,
+      "overturns_observed": 3355.9,
+      "overturns_optimal": 3793.0,
       "runs_actual": 562.8232780869638,
-      "runs_observed": 446.8713347814201,
-      "runs_optimal": 629.9986622801842,
-      "runs_left": 67.17538419322045
+      "runs_observed": 545.1018545187517,
+      "runs_optimal": 665.5656892088907,
+      "runs_left": 102.74241112192692
     },
     {
       "side": "offense",
       "challenges_actual": 4759.0,
-      "challenges_observed": 4555.95,
-      "challenges_optimal": 7077.2,
+      "challenges_observed": 4768.400000000001,
+      "challenges_optimal": 7199.2,
       "overturns_actual": 2327.0,
-      "overturns_observed": 2273.9,
-      "overturns_optimal": 2670.35,
+      "overturns_observed": 2392.65,
+      "overturns_optimal": 2791.95,
       "runs_actual": 425.41489336117877,
-      "runs_observed": 297.607991194344,
-      "runs_optimal": 500.0290639051847,
-      "runs_left": 74.61417054400596
+      "runs_observed": 380.9132214126677,
+      "runs_optimal": 515.3261031319927,
+      "runs_left": 89.91120977081391
     }
   ]
 }

@@ -145,9 +145,16 @@ def main():
     if post["challenged"].any():
         post = challenges.add_challenge_state(post)
         opp = challenges.opportunities(post)
+        # Two passes: a first fit gives dV; the stakes it implies then enter the
+        # perception probit, so players' leverage-dependent thresholds are not
+        # read as noise, and dV is recomputed with the sharper beliefs.
+        team_games = 2 * post["game_pk"].nunique()
         perc = challenges.fit_perception(opp)
         opp = challenges.add_belief(opp, perc)
-        team_games = 2 * post["game_pk"].nunique()
+        dv = challenges.hold_value(opp, team_games)
+        opp = challenges.add_stakes(opp, dv)
+        perc = challenges.fit_perception(opp)
+        opp = challenges.add_belief(opp, perc)
         dv = challenges.hold_value(opp, team_games)
         sim = challenges.simulate_policies(post, perc, dv, opp, n_sims=args.sims, seed=args.seed)
         perc.to_csv(out / "perception.csv", index=False)
@@ -156,6 +163,22 @@ def main():
         by_side = challenges.compare_policies(sim, ["side"])
         by_team.to_csv(out / "challenges_by_team.csv", index=False)
         by_side.to_csv(out / "challenges_by_side.csv", index=False)
+        # Calibration: the replay at players' own fitted thresholds against what
+        # happened, by inning. Sensitivity: the benchmark with eyesight scaled.
+        challenges.compare_policies(sim, ["side", "stage"]).to_csv(out / "calibration_by_inning.csv", index=False)
+        sens = []
+        for scale in (0.75, 1.0, 1.25, 1.5):
+            p2 = perc.assign(sigma=perc["sigma"] * scale, b=perc["b"] / scale, a=perc["a"] / scale,
+                             c=perc["c"] / scale)
+            o2 = challenges.add_belief(opp, p2)
+            dv2 = challenges.hold_value(o2, team_games)
+            s2 = challenges.simulate_policies(post, p2, dv2, opp, n_sims=args.sims, seed=args.seed)
+            r = s2.groupby("policy")["runs"].sum()
+            sens.append({"sigma_scale": scale, "runs_actual": r["actual"], "runs_observed": r["observed"],
+                         "runs_optimal": r["optimal"], "left_vs_actual": r["optimal"] - r["actual"],
+                         "left_vs_observed": r["optimal"] - r["observed"]})
+        pd.DataFrame(sens).to_csv(out / "sensitivity_sigma.csv", index=False)
+        summary["sensitivity_sigma"] = sens
         fig_breakeven(dv, out / "fig_breakeven.png")
         fig_runs_left(by_team, out / "fig_runs_left.png")
         summary["perception"] = perc.to_dict("records")

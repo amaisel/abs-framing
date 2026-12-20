@@ -35,17 +35,22 @@ def challenged_pitches(feed: dict) -> list[dict]:
     rows, seen = [], set()
     for side in ("team_home", "team_away"):
         for p in feed.get(side) or []:
-            if not p.get("is_abs_challenge") or p.get("play_id") in seen:
+            if p.get("is_abs_challenge") is not True:
                 continue
-            seen.add(p.get("play_id"))
+            key = (p.get("game_pk"), p.get("ab_number"), p.get("pitch_number"))
+            if key in seen:  # each pitch can appear under both teams
+                continue
+            seen.add(key)
             ch = p.get("abs_challenge") or {}
+            if not isinstance(ch.get("is_overturned"), bool):
+                raise ValueError(f"challenge without a true/false result: {key}")
             rows.append({
                 "game_pk": int(p["game_pk"]),
                 "at_bat_number": int(p["ab_number"]),
                 "pitch_number": int(p["pitch_number"]),
                 "challenger_role": ROLE.get(str(ch.get("challenging_player_type", "")).lower(),
                                             ch.get("challenging_player_type")),
-                "overturned": bool(ch.get("is_overturned")),
+                "overturned": ch["is_overturned"],
                 "challenger_id": ch.get("challenging_player_id"),
                 "challenge_team_id": ch.get("challenge_team_id"),
                 "edge_distance": ch.get("edge_distance"),
@@ -93,16 +98,18 @@ def main() -> None:
         for i, f in enumerate(as_completed(futs), 1):
             try:
                 rows.extend(f.result())
-            except RuntimeError:
+            except (RuntimeError, ValueError):
                 failed.append(futs[f])
             if i % 200 == 0:
                 print(f"  {i}/{len(games)} games, {len(rows)} challenges", flush=True)
 
+    if failed:
+        raise SystemExit(f"{len(failed)} game feeds failed, no CSV written; rerun to retry: {sorted(failed)}")
     ch = pd.DataFrame(rows).sort_values(["game_pk", "at_bat_number", "pitch_number"])
     validate_challenges(ch)
     extra = [c for c in ch.columns if c not in CHALLENGE_COLUMNS]
     ch[CHALLENGE_COLUMNS + extra].to_csv(data / "abs_challenges_2026.csv", index=False)
-    print(f"wrote {len(ch)} challenges; failed games: {failed}")
+    print(f"wrote {len(ch)} challenges from {len(games)} games")
     print(ch.groupby("challenger_role")["overturned"].agg(["size", "sum", "mean"]))
 
 

@@ -95,19 +95,35 @@ def opportunities(df: pd.DataFrame) -> pd.DataFrame:
     return opp
 
 
+def add_stakes(opp: pd.DataFrame, dv: pd.DataFrame) -> pd.DataFrame:
+    """Add ``z`` = logit of the breakeven dV / (dV + RV): how much is at stake
+    in holding versus using a challenge on this pitch."""
+    opp = opp.drop(columns=["dV", "z"], errors="ignore").merge(
+        dv[["stage", "left", "dV"]], on=["stage", "left"], how="left")
+    be = (opp["dV"] / (opp["dV"] + opp["rv"])).clip(1e-4, 1 - 1e-4)
+    opp["z"] = np.log(be / (1 - be))
+    return opp
+
+
 def fit_perception(opp: pd.DataFrame, window_in: float = 6.0) -> pd.DataFrame:
     """Probit of challenging on the oriented margin, per side.
 
-    Returns ``sigma`` (perception noise, inches) and ``m50`` (the margin at
-    which the side challenges half the time; negative = aggressive).
+    P(took) = Phi(a + b*m + c*z): a threshold rule m_hat > t(z) on a noisy view
+    m_hat = m + N(0, sigma), with sigma = 1/b and t(z) = -(a + c*z)/b. When
+    ``opp`` has the stakes column ``z`` (see ``add_stakes``) the threshold moves
+    with the breakeven, so players who wait for big moments are not read as
+    having poor eyesight; without it, c = 0.
     """
     rows = []
     for side, g in opp.groupby("side"):
         g = g[g["m"].abs() <= window_in]
-        X = sm.add_constant(g[["m"]].to_numpy())
+        cols = ["m", "z"] if "z" in g.columns else ["m"]
+        X = sm.add_constant(g[cols].to_numpy())
         res = sm.Probit(g["took"].astype(int).to_numpy(), X).fit(disp=False)
-        a, b = res.params
-        rows.append({"side": side, "a": a, "b": b, "sigma": 1.0 / b, "m50": -a / b, "n": len(g)})
+        a, b = res.params[0], res.params[1]
+        c = res.params[2] if len(cols) == 2 else 0.0
+        rows.append({"side": side, "a": a, "b": b, "c": c, "sigma": 1.0 / b,
+                     "m50": -a / b, "n": len(g)})
     return pd.DataFrame(rows)
 
 
@@ -116,11 +132,13 @@ GRID = np.arange(-20.0, 20.0 + 1e-9, 0.05)
 
 def posterior_curve(m: np.ndarray, sigma: float, grid: np.ndarray = GRID) -> np.ndarray:
     """q(m_hat) = P(m > 0 | m_hat) on ``grid``, with the empirical m as prior."""
-    hist, edges = np.histogram(m, bins=np.append(grid - 0.025, grid[-1] + 0.025))
+    bins = np.append(grid - 0.025, grid[-1] + 0.025)
+    win, edges = np.histogram(m[m > 0], bins=bins)  # winners and losers binned apart,
+    lose, _ = np.histogram(m[m <= 0], bins=bins)  # so the bin at zero is split exactly
     centers = 0.5 * (edges[:-1] + edges[1:])
-    k = norm.pdf((grid[:, None] - centers[None, :]) / sigma) * hist[None, :]
-    num = (k * (centers > 0)[None, :]).sum(axis=1)
-    den = k.sum(axis=1)
+    k = norm.pdf((grid[:, None] - centers[None, :]) / sigma)
+    num = k @ win
+    den = k @ (win + lose)
     q = np.divide(num, den, out=np.zeros_like(num), where=den > 0)
     return np.maximum.accumulate(q)  # monotone in m_hat
 
@@ -142,7 +160,8 @@ def add_belief(opp: pd.DataFrame, perception: pd.DataFrame, seed: int = 0) -> pd
 def _threshold(q: np.ndarray, breakeven: np.ndarray) -> np.ndarray:
     """Smallest m_hat at which q(m_hat) reaches each breakeven."""
     idx = np.searchsorted(q, breakeven, side="left")
-    return GRID[np.clip(idx, 0, len(GRID) - 1)]
+    t = GRID[np.clip(idx, 0, len(GRID) - 1)]
+    return np.where(idx >= len(GRID), np.inf, t)  # never reachable: never challenge
 
 
 def hold_value(
@@ -238,7 +257,7 @@ def simulate_policies(
     rng = np.random.default_rng(seed)
     post = post.sort_values(["game_pk", "at_bat_number", "pitch_number"])
     sig = perception.set_index("side")["sigma"]
-    m50 = perception.set_index("side")["m50"]
+    pa = perception.set_index("side")
     off = post["call_initial"].to_numpy() == 1  # strike called: batting side may challenge
     side_name = np.where(off, "offense", "defense")
     m = np.where(off, -post["margin_in"], post["margin_in"]).astype(float)
@@ -253,13 +272,15 @@ def simulate_policies(
          for sd in ("defense", "offense")}
     dvt = dv.set_index(["stage", "left"])["dV"]
     t_opt = np.zeros((len(post), START_CHALLENGES + 1))
+    t_obs = np.zeros((len(post), START_CHALLENGES + 1))
     for n in range(1, START_CHALLENGES + 1):
         d = dvt.loc[list(zip(stage, [n] * len(stage)))].to_numpy()
         be = d / (d + rv)
+        zz = np.log(np.clip(be, 1e-4, 1 - 1e-4) / (1 - np.clip(be, 1e-4, 1 - 1e-4)))
         for sd in ("defense", "offense"):
             mask = side_name == sd
             t_opt[mask, n] = _threshold(q[sd], be[mask])
-    t_obs = np.where(off, m50["offense"], m50["defense"])
+            t_obs[mask, n] = -(pa.loc[sd, "a"] + pa.loc[sd, "c"] * zz[mask]) / pa.loc[sd, "b"]
 
     # Challenger team: 0 = home, 1 = away. Defense is home in the top half.
     top = post["inning_topbot"].eq("Top").to_numpy()
@@ -286,7 +307,7 @@ def simulate_policies(
         t = team_idx[i]
         for k in left:
             L = left[k][t]
-            thr = t_opt[i, L] if k == "optimal" else t_obs[i]
+            thr = t_opt[i, L] if k == "optimal" else t_obs[i, L]
             go = (L > 0) & (mh > thr)
             took[k][i] = go
             if wins[i]:
@@ -297,6 +318,7 @@ def simulate_policies(
     base = pd.DataFrame({
         "team": np.where(team_idx == 0, post["home_team"], post["away_team"]),
         "side": side_name,
+        "stage": stage,
     })
     out = []
     for k in gained:
@@ -310,9 +332,11 @@ def simulate_policies(
     actual["policy"] = "actual"
     tk = np.where(off, post["challenger_role"].eq("batter"),
                   post["challenger_role"].isin(["catcher", "pitcher"]))
+    won = tk & post["overturned"].to_numpy(dtype=bool)  # recorded result, not the rebuilt zone
     actual["challenges"] = tk.astype(float)
-    actual["overturns"] = (tk & wins).astype(float)
-    actual["runs"] = np.where(tk & wins, rv, 0.0)
+    actual["overturns"] = won.astype(float)
+    actual["runs"] = np.where(won, rv, 0.0)
+    actual["zone_mismatch"] = (won != (tk & wins)).astype(float)
     out.append(actual)
     return pd.concat(out, ignore_index=True)
 
