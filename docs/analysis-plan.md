@@ -1,0 +1,81 @@
+# Analysis plan: what robot umpires did to catcher framing
+
+*Written 2026-12-20, before any 2026 pitch-level data was loaded. Changes made after seeing data are logged at the bottom with a reason.*
+
+## Background
+
+In 2026 MLB adopted the Automated Ball-Strike (ABS) challenge system. Human umpires still call every pitch, but the batter, pitcher or catcher can challenge a call by tapping their cap. Hawk-Eye then rules against a two-dimensional zone, 17 inches wide, from 27% to 53.5% of the batter's measured height, at the middle of the plate. Each team starts a game with two challenges and keeps a challenge when it wins. In extra innings a team with none left gets one per inning. ([MLB.com](https://www.mlb.com/news/abs-challenge-system-mlb-2026))
+
+Catcher framing, getting borderline pitches called strikes, was worth 15 to 25 runs a season to the best catchers before 2026. Early-season reporting found top framers' value down about 20% ([ESPN, May 2026](https://africa.espn.com/mlb/story/_/id/48807610/mlb-2026-abs-automated-balls-strikes-system-early-numbers-lessons-analytics)). That figure compares the top 30 framers of one year with the top 30 of the next, so part of the drop is regression to the mean that would have happened anyway. Separating that out is the main job of this study.
+
+## Questions
+
+1. **Framing.** How much of an elite framer's run value survived ABS, once normal year-to-year regression is netted out? How much of the loss came from stolen strikes being challenged away, and how much from the umpires' first calls changing?
+2. **Challenges.** Given the opportunities they faced, how many runs did teams leave on the table by challenging too often, too rarely, or at the wrong moments? Who decides best: batters, catchers or pitchers?
+
+The study ends in a verdict for a front office: what an elite framer is worth now in runs and wins, and what challenge rule a team should coach.
+
+## Data
+
+* Statcast pitch-level data from Baseball Savant, seasons 2021 to 2026 (regular season), pulled with `pybaseball`. Only called pitches (`called_strike`, `ball`, `blocked_ball`) are used for framing.
+* The catcher is `fielder_2`.
+* Pitch-level ABS challenge events for 2026: who challenged, the original call, and whether it was overturned. The source is Savant's ABS data. The exact endpoint will be confirmed on first load and recorded in `src/absframing/fetch.py`.
+
+**Measurement change.** From 2026, Statcast reports `plate_x` and `plate_z` at the middle of the plate (front of plate before), and `sz_top` and `sz_bot` are the ABS zone (operator-set before) ([CSV docs](https://baseballsavant.mlb.com/csv-docs)). Every call-probability model below is fit within a season, so framing is always measured against that season's own geometry. Cross-season comparisons are made on framing *runs*, never on raw locations.
+
+## Definitions
+
+* **Expected call.** For each season, a gradient-boosted classifier gives P(called strike) from location relative to that season's zone, count, batter side and pitcher hand. For 2026 it is fit on the umpire's **initial** call (final call with overturns undone).
+* **Run value of a strike.** Average `delta_run_exp` for a called strike minus that for a called ball, by count, estimated per season.
+* **Initial framing** for a catcher-season: Σ (initial call − expected call) × run value of a strike, over called pitches.
+* **Net framing** (2026 only): initial framing minus the runs lost when an opposing batter's challenge overturns a strike the catcher received. Overturns won by the catcher's own team are *challenge skill* and are credited separately, following Savant's accounting ([ABS metrics](https://baseballsavant.mlb.com/abs-metrics-documentation)).
+* **Framing rate** = framing runs per 1,000 called pitches. Catcher-seasons need at least 2,000 called pitches.
+
+## Design 1: framing persistence, difference in differences
+
+Unit: catcher. For each pair of consecutive seasons (t, t+1) with both seasons qualifying:
+
+> rate(t+1) = α + β · rate(t) + γ · Post + δ · rate(t) · Post + ε
+
+where Post marks the 2025→2026 pair. Placebo pairs are 2021→22, 22→23, 23→24 and 24→25.
+
+* β is ordinary persistence: how much of a framer's edge carries to next year with human umpires. 1 − β is regression to the mean.
+* **δ is the estimand**: the change in persistence caused by ABS. β + δ is the share of an elite framer's edge that still exists under ABS. Two versions are estimated: with initial framing as the 2026 outcome (umpires and catchers adapting) and with net framing (adapting plus challenges).
+* Inference: catcher-cluster bootstrap, 2,000 draws. Report δ with a 95% interval.
+* Event-study check: fit β separately for each pair. The pre-ABS βs should be stable. If they trend, the trend is reported and the main estimate compares 2025→26 with the mean of the last two pre pairs only.
+* **What an elite framer is worth.** Take catchers in the top decile of 2025 rate. Their predicted 2026 value with no ABS is α + β · rate(2025), and their actual 2026 value is observed. The gap, converted at about 10 runs per win, is the headline.
+
+Threats and how they are handled:
+
+* *Selection into playing time.* Teams may have benched poor framers less in 2026 because framing mattered less. Check: compare the qualifying rate and innings shares of 2025's top and bottom framers in 2026 vs earlier pairs.
+* *Pitch-mix and zone changes.* Pitchers threw fewer pitches in the zone in 2026 (47.3% vs 50.6%, ESPN). The expected-call model conditions on location, so a framer is not credited for where pitches land. The number of borderline pitches per game is reported each season.
+* *Umpire changes.* If umpires call the ABS zone more tightly, the spread in initial framing shrinks for everyone. That is part of the ABS effect, and the decomposition below separates it out.
+
+## Decomposition of the 2026 framing change
+
+For 2025's top-decile framers, split the drop in value into:
+
+1. **Regression to the mean**, from the placebo βs.
+2. **First-call change**: the gap between predicted and actual initial framing.
+3. **Challenged away**: the gap between initial and net framing.
+
+## Design 2: challenge policy
+
+Each team has one shared pool of challenges for batters, pitcher and catcher. A **challenge opportunity** is a called pitch, with no swing, that goes against a side holding at least one challenge.
+
+* **Win probability of a challenge**, p, from the signed distance between the pitch and the nearest edge of the ABS zone. The 2026 coordinates are already ABS-measured. p is fit by logistic regression on pitches that were actually challenged, separately by role, so it describes how accurately each role reads the pitch.
+* **Run value of a flip** comes from the base-out-count state, the 2026 `delta_run_exp` for a ball vs a strike in the same state.
+* **Value of holding a challenge**, ΔV(inning, challenges left). It comes from backward induction over the 2026 stream of opportunities. With a retained challenge on success, it is optimal to challenge when p · RV > (1 − p) · ΔV. The breakeven is therefore p* = ΔV / (ΔV + RV), the same form as Savant's 0.2 / (0.2 + RV) rule with ΔV set to 0.2 runs. Here ΔV is estimated instead of assumed.
+* **Runs left on the table** for each team and role = expected value of the optimal threshold policy on the same opportunities, minus the expected value of the challenges actually made. It is split into bad challenges (negative EV) and missed ones (positive EV that went unchallenged).
+
+Limits stated up front: p is a model of what players can see, fit on selected pitches; ΔV assumes opportunities later in the game look like the 2026 average; and the study cannot see dugout signals.
+
+## Outputs
+
+* `results/` tables: framing by catcher-season, persistence estimates by pair, decomposition, challenge EV by team and role.
+* Four figures: persistence slope by season pair; top-framer value before and after; breakeven curve; runs left on the table by team.
+* `docs/writeup.md`, a one-page summary for a hiring manager.
+
+## Change log
+
+*(none yet)*

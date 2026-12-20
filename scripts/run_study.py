@@ -1,0 +1,142 @@
+"""Run the whole study and write tables and figures to ``results/``.
+
+    python scripts/run_study.py --synthetic            # demo on simulated data
+    python scripts/run_study.py --data-dir data        # real Statcast (see README)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import pandas as pd  # noqa: E402
+
+from absframing import callmodel, challenges, framing, persistence, prep, runvalue  # noqa: E402
+
+ABS_YEAR = 2026
+YEARS = range(2021, 2027)
+
+INK, MUTED, ACCENT, PRE = "#1f2328", "#6e7781", "#d1495b", "#3b6ea5"
+
+
+def load(args):
+    if args.synthetic:
+        from absframing.sim import simulate
+
+        raw, ch, _ = simulate(seed=args.seed)
+        return raw, ch
+    from absframing.fetch import load_challenges, load_seasons
+
+    raw = load_seasons(Path(args.data_dir), YEARS)
+    ch_path = Path(args.data_dir) / f"abs_challenges_{ABS_YEAR}.csv"
+    ch = load_challenges(ch_path) if ch_path.exists() else None
+    if ch is None:
+        print(f"warning: {ch_path} not found; 2026 initial calls equal final calls")
+    return raw, ch
+
+
+def style(ax):
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+    ax.tick_params(colors=MUTED)
+    ax.grid(axis="y", color="#eaeef2", linewidth=0.8)
+    ax.set_axisbelow(True)
+
+
+def fig_slopes(slopes: pd.DataFrame, out: Path):
+    fig, ax = plt.subplots(figsize=(6.4, 3.6))
+    colors = [ACCENT if p else PRE for p in slopes["post"]]
+    ax.bar(slopes["pair"], slopes["beta"], color=colors, width=0.6)
+    for i, b in enumerate(slopes["beta"]):
+        ax.text(i, b + 0.02, f"{b:.2f}", ha="center", color=INK, fontsize=9)
+    ax.set_ylabel("Persistence slope", color=INK)
+    ax.set_title("How much of a catcher's framing edge carries into next season",
+                 loc="left", fontsize=10, color=INK)
+    style(ax)
+    fig.tight_layout()
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+
+
+def fig_breakeven(dv: pd.DataFrame, out: Path):
+    import numpy as np
+
+    fig, ax = plt.subplots(figsize=(6.4, 3.6))
+    rv = np.linspace(0.02, 0.6, 100)
+    for left, color, label in ((2, PRE, "2 challenges left"), (1, ACCENT, "1 challenge left")):
+        d = dv[(dv["stage"] == 5) & (dv["left"] == left)]["dV"].iloc[0]
+        ax.plot(rv, d / (d + rv), color=color, linewidth=2, label=f"{label}, 5th inning")
+    ax.plot(rv, 0.2 / (0.2 + rv), color=MUTED, linestyle="--", linewidth=1.2, label="Savant rule, dV = 0.2")
+    ax.set_xlabel("Runs at stake if the call flips", color=INK)
+    ax.set_ylabel("Win chance needed to challenge", color=INK)
+    ax.legend(frameon=False, fontsize=8)
+    style(ax)
+    fig.tight_layout()
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--synthetic", action="store_true")
+    ap.add_argument("--data-dir", default="data")
+    ap.add_argument("--out", default="results")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--boot", type=int, default=2000)
+    args = ap.parse_args()
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    raw, ch = load(args)
+    df = prep.called_pitches(raw, ch)
+    df = runvalue.add_strike_value(df)
+    df = callmodel.add_expected_call(df, seed=args.seed)
+    df = framing.add_framing(df)
+
+    cs = framing.catcher_seasons(df)
+    cs.to_csv(out / "catcher_seasons.csv", index=False)
+    spread = framing.league_spread(cs)
+    spread.to_csv(out / "league_spread.csv", index=False)
+
+    summary = {"called_pitches": int(len(df)), "league_spread": spread.to_dict("records")}
+    for outcome in ("frame_init_rate", "frame_net_rate"):
+        pairs = persistence.build_pairs(cs, ABS_YEAR, outcome)
+        did = persistence.fit_did(pairs, n_boot=args.boot, seed=args.seed)
+        slopes = persistence.slope_by_pair(pairs)
+        gap = persistence.elite_gap(pairs)
+        tag = outcome.replace("_rate", "").replace("frame_", "")
+        slopes.to_csv(out / f"slopes_{tag}.csv", index=False)
+        summary[f"did_{tag}"] = did.as_dict()
+        summary[f"elite_gap_{tag}"] = gap
+        if tag == "net":
+            fig_slopes(slopes, out / "fig_persistence.png")
+
+    post = df[df["game_year"] == ABS_YEAR]
+    if post["challenged"].any():
+        post = challenges.add_challenge_state(post)
+        opp = challenges.opportunities(post)
+        perc = challenges.fit_perception(opp)
+        opp = challenges.add_belief(opp, perc)
+        team_games = 2 * post["game_pk"].nunique()
+        dv = challenges.hold_value(opp, team_games)
+        ev = challenges.evaluate(opp, dv)
+        perc.to_csv(out / "perception.csv", index=False)
+        dv.to_csv(out / "hold_value.csv", index=False)
+        by_team = challenges.summarize(ev, ["team"]).sort_values("runs_left")
+        by_side = challenges.summarize(ev, ["side"])
+        by_team.to_csv(out / "challenges_by_team.csv", index=False)
+        by_side.to_csv(out / "challenges_by_side.csv", index=False)
+        fig_breakeven(dv, out / "fig_breakeven.png")
+        summary["perception"] = perc.to_dict("records")
+        summary["challenges_by_side"] = by_side.to_dict("records")
+
+    (out / "summary.json").write_text(json.dumps(summary, indent=2, default=float))
+    print(json.dumps({k: v for k, v in summary.items() if k.startswith(("did", "elite"))}, indent=2, default=float))
+
+
+if __name__ == "__main__":
+    main()

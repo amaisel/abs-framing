@@ -1,0 +1,59 @@
+# What robot umpires did to catcher framing
+
+In 2026 MLB put the Automated Ball-Strike (ABS) challenge system in every park. Umpires still call each pitch, but a batter, pitcher or catcher can challenge, and Hawk-Eye rules. That threatens one of the most valuable hidden skills in baseball, catcher framing: getting borderline pitches called strikes.
+
+Early-season reporting found elite framers' value down about 20%. That number compares one year's top framers with the next year's, so part of the "drop" is regression to the mean that happens every year. This study measures the drop that ABS actually caused, and asks whether teams are using their challenges well.
+
+**Status:** analysis plan and pipeline done and tested on simulated data. The results from real Statcast data are next. See [the analysis plan](docs/analysis-plan.md), written before any 2026 data was loaded.
+
+## Questions
+
+1. **How much of an elite framer's value survived ABS?** A difference-in-differences on year-over-year framing persistence. Four pre-ABS season pairs (2021→22 to 2024→25) set the normal rate of regression, and 2025→26 is the treated pair. The drop is split into regression to the mean, umpires' first calls changing, and strikes challenged away.
+2. **Are teams challenging at the right moments?** A dynamic-programming model values a held challenge by inning and challenges left. The model gives a breakeven of dV / (dV + runs at stake), the same form as Baseball Savant's rule of thumb, but with dV estimated instead of fixed at 0.2 runs. Each team's decisions are scored against it, splitting runs left on the table into bad challenges and missed ones.
+
+## Method in brief
+
+| Piece | How |
+|---|---|
+| Expected call | Gradient-boosted P(strike) per season on location relative to the zone, count and handedness, cross-fit by game. For 2026, fit on the umpire's initial call. |
+| Run value of a strike | Per season from Statcast `delta_run_exp`, by count (framing) and by base-out-count state (challenges). |
+| Framing | Σ (call − expected call) × run value, per catcher-season, at least 2,000 called pitches. *Net* framing removes stolen strikes that batters' challenges reversed. |
+| ABS truth | The 2026 zone rebuilt exactly from `sz_top`, `sz_bot` and mid-plate `plate_x`/`plate_z`, with a ball touching the zone counting as a strike. |
+| Player perception | A probit of "challenged" on distance from the zone edge. Its slope gives how precisely each side reads pitches, in inches. |
+| Inference | Catcher-cluster bootstrap. Event-study slopes by season pair to check the pre-trend. |
+
+## Run it
+
+```bash
+pip install -e ".[dev]"
+pytest -q                                   # 10 tests, about 10 seconds
+python scripts/run_study.py --synthetic     # whole pipeline on simulated data with known effects
+```
+
+On real data (needs network access to baseballsavant.mlb.com):
+
+```bash
+python -c "from pathlib import Path; from absframing.fetch import fetch_season; [fetch_season(y, Path('data')) for y in range(2021, 2027)]"
+python scripts/inspect_abs_source.py <a 2026 game_pk>   # find the challenge fields
+python scripts/run_study.py --data-dir data
+```
+
+The simulation plants a known effect (umpires respond to framing skill 40% less in the ABS season), and the pipeline recovers it. The persistence slope falls from about 0.75 to about 0.5, with a bootstrap interval that excludes zero.
+
+## Layout
+
+```
+src/absframing/
+  zone.py         ABS zone geometry and signed distance to the edge
+  prep.py         called pitches, initial vs final call, game state
+  callmodel.py    expected-call model, cross-fit within season
+  runvalue.py     run value of a strike by count and by state
+  framing.py      catcher framing, initial and net
+  persistence.py  difference in differences on persistence, elite-framer gap
+  challenges.py   challenges held, opportunities, perception, hold value, scoring
+  sim.py          synthetic data with planted effects
+  fetch.py        Statcast download via pybaseball
+docs/analysis-plan.md
+```
+
+Data: [Baseball Savant](https://baseballsavant.mlb.com) Statcast, via [pybaseball](https://github.com/jldbc/pybaseball). Not affiliated with MLB.
