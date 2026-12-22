@@ -1,6 +1,6 @@
 # Robot umpire versus umpire with challenges: Triple-A, 2023–2025
 
-**In weeks when Triple-A split its games, batters walked about 1.1 more times per 100 plate appearances when the robot called every pitch than when an umpire called them with challenges available (95% interval 0.7 to 1.5), and struck out about 0.8 fewer times (0.3 to 1.3).** Against the 10.8% walk rate of 2025, that is a rise of roughly 6% to 14%. For runs and pitches per plate appearance the data rule out large changes but can't tell whether there was one.
+**In weeks when Triple-A split its games, batters walked about 1.1 more times per 100 plate appearances when the robot called every pitch than when an umpire called them with challenges available (95% interval 0.7 to 1.5), and struck out about 0.8 fewer times (0.3 to 1.3).** Against the 10.8% walk rate of 2025, that is a rise of roughly 6% to 14%. Runs per 27 outs may have risen (−0.03 to +0.49), and the pitches-per-plate-appearance estimate is unreliable because its placebo check failed.
 
 Plan: [analysis-plan.md](analysis-plan.md), locked at commit `cf24fcf` after three independent reviews, before any effect estimate was looked at. Results: `results/triple_a/`.
 
@@ -19,12 +19,12 @@ Data: Baseball Savant's Triple-A pitch data. 6,688 games were downloaded; 6,460 
 | Runs per 27 outs | 5.44 | +0.23 | −0.03 to +0.49 |
 | Pitches per plate appearance | 3.91 | +0.013 | −0.008 to +0.035 |
 
-Walks is the one confirmatory test. The other three are adjusted for multiple testing (Holm): strikeouts p = 0.007, runs p = 0.16, pitches p = 0.22. Standard errors are clustered by series. The runs interval rules out a robot effect larger than about half a run per 27 outs in either direction; the pitches interval rules out more than about 0.04 pitches per plate appearance.
+Walks is the one confirmatory test. The other three are adjusted for multiple testing (Holm): strikeouts p = 0.007, runs p = 0.16, pitches p = 0.22. Standard errors are clustered by series. The runs interval rules out a drop of more than 0.03 runs per 27 outs and a rise of more than 0.49. For pitches, see the failed placebo below.
 
 The ten pre-specified checks (`q1_robustness.csv`):
 - **Walks:** every version gives +0.93 to +1.11 points with intervals above zero, including six-game series only, games 1–3 as the robot days, a scheduling gap allowed to vary by month, and dropping the 12 days seen before the plan. 2024 alone, with one zone and the same season on both sides, gives +0.95 (+0.26 to +1.63).
-- **Strikeouts:** every version gives −0.75 to −0.88 points. The two versions that rest on 2024 alone have intervals that just reach zero (2024 only: −0.75, −1.59 to +0.09).
-- **Placebo (2025, with early-season weeks treated as fake split weeks):** walks +0.34 (−0.30 to +0.97), strikeouts +0.07 (−0.81 to +0.95). Neither is distinguishable from zero, but the walk placebo's interval allows a calendar drift of up to about 1 point, so the main walk estimate leans on the assumption that the Tuesday–Thursday gap doesn't change with the season; the by-month check, which tests that directly, gives +1.11.
+- **Strikeouts:** every version gives −0.75 to −0.88 points. The two versions that rest on 2024 alone have intervals that include zero (2024 only: −0.75, −1.59 to +0.09).
+- **Placebo (2025, with early-season weeks treated as fake split weeks):** walks +0.34 (−0.30 to +0.97), strikeouts +0.07 (−0.81 to +0.95), runs per 27 outs −0.16 (−0.58 to +0.25). None is distinguishable from zero, but the walk placebo's interval allows a calendar drift of up to about 1 point, so the main walk estimate leans on the assumption that the Tuesday–Thursday gap doesn't change with the season; the by-month check, which tests that directly, gives +1.11.
 - **The placebo fails for pitches per plate appearance:** −0.050 (−0.088 to −0.012). Under the plan's rule this means the weekday gap in pitches is not stable over the calendar, so the main pitches estimate is more uncertain than its interval shows.
 
 ## Question 2: does the robot erase catcher framing?
@@ -33,7 +33,7 @@ On the calls themselves, yes. On umpire days, a catcher 1 standard deviation bet
 
 On what happened in the plate appearances, the effects are too small to pin down:
 - **Walks (the confirmatory test):** on umpire days, a 1-SD better framer's pitchers walked 0.22 fewer batters per 100 plate appearances (SE 0.12). The robot changed that by −0.08 (−0.47 to +0.31). That interval contains both no change and full cancellation of the 0.22 benefit (+0.22), so this question is unanswered for walks.
-- **Strikeouts:** better framers got 0.50 more strikeouts per 100 plate appearances on umpire days, and the robot cut that by 0.69 (0.17 to 1.21; Holm p = 0.02). It is labeled suggestive rather than settled because the version with framing averaged over each team's catchers, which no daily lineup choice can move, gives a cut of 0.34 (−0.13 to +0.82).
+- **Strikeouts:** better framers got 0.50 more strikeouts per 100 plate appearances on umpire days, and the robot cut that by 0.69 (0.17 to 1.21; Holm p = 0.02). It is labeled suggestive rather than settled for two reasons: the version with framing averaged over each team's catchers, which no daily lineup choice can move, gives a cut of 0.34 (−0.13 to +0.82), and a cut larger than the umpire-day benefit would mean better framers get fewer strikeouts on robot days, which has no obvious mechanism.
 - **Runs per 27 outs:** robot change +0.18 (−0.07 to +0.43).
 
 Teams did not appear to start their better framer on umpire days. The difference in differences in best-framer share (late minus early in split weeks, minus the same in challenge weeks) was −0.7 points, under the plan's 5-point trigger, so the headline uses each game's catcher, as fixed before the results.
@@ -44,6 +44,7 @@ Teams did not appear to start their better framer on umpire days. The difference
 - **Seen before the plan:** walk and strikeout rates over 12 days had been looked at: a raw gap of 1.2 walk points and −0.6 strikeout points. Walks became the primary outcome after that look. The estimate barely moves without those days (+1.08). Stage 1 also fit the question 2 model to get its standard error; the estimate was discarded without being looked at.
 - **Zone changes:** the robot's zone top moved from 51% to 53.5% of batter height between 2023 and 2024 ([Wikipedia](https://en.wikipedia.org/wiki/Automated_Ball-Strike_System)). The 2024-only estimate is close to the pooled one.
 - **Data:** Savant may be missing a few tracked games, for example only 2 games on July 7, 2024. That would bias the estimate only if gaps differed between robot and umpire days.
+- **Challenges on the comparison side:** the International League allowed two challenges per team after June 24, 2024, against three in split weeks, so challenge-only weeks are not exactly the umpire days of split weeks.
 - **Framing measure:** framing uses final calls, so overturned challenges are hidden. That and measurement noise pull the question 2 slopes toward zero.
 
 ## Reproduce
