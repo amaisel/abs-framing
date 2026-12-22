@@ -57,3 +57,7 @@ docs/analysis-plan.md
 ```
 
 Data: [Baseball Savant](https://baseballsavant.mlb.com) Statcast, via [pybaseball](https://github.com/jldbc/pybaseball), and Savant's game feed. Data © MLB Advanced Media; raw data is not redistributed here, only derived tables. Not affiliated with MLB.
+
+## Study 2: robot umpire versus umpire with challenges, Triple-A
+
+In 2023 and the first half of 2024, Triple-A had the robot call every pitch Tuesday to Thursday and an umpire with challenges call the rest of the week; from late June 2024 every game used challenges. Comparing the weekday gap in those split weeks with the same gap in challenge-only weeks, robot games had about 1.1 more walks per 100 plate appearances (95% interval 0.7 to 1.5) and 0.8 fewer strikeouts (0.3 to 1.3). [Write-up](docs/triple-a/writeup.md) · [analysis plan](docs/triple-a/analysis-plan.md), locked before any estimate. Code: `src/absframing/aaa.py`, `scripts/triple_a/`.

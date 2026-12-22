@@ -1,0 +1,11 @@
+{
+  "plan_commit": "cf24fcfa08947b5601f19dfa34a01b3f94f468b9",
+  "plan_sha256": "0a4895bd303efdd72482ed3dab0c4f4ec2524f6387b0e8765a5370d8499750ab",
+  "q2_selection_gap_top_framer_share": -0.006986138388038882,
+  "q2_headline": "game's catcher, split-half shrinkage, clustered by catcher and series",
+  "framing_shrink_k_moments": 626.3751650076128,
+  "robot_threshold_agree_close": 0.8928571428571428,
+  "framing_shrink_k": 1672.9118346179812,
+  "n_team_games": 12920,
+  "n_team_games_q2": 12333
+}
