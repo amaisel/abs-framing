@@ -1,8 +1,14 @@
-# Robot umpire versus umpire with challenges: Triple-A, 2023–2025
+# What happens when a robot calls every pitch?
 
-**In weeks when Triple-A split its games, batters walked about 1.1 more times per 100 plate appearances when the robot called every pitch than when an umpire called them with challenges available (95% interval 0.7 to 1.5), and struck out about 0.8 fewer times (0.3 to 1.3).** Against the 10.8% walk rate of 2025, that is a rise of roughly 6% to 14%. Runs per 27 outs may have risen (−0.03 to +0.49), and the pitches-per-plate-appearance estimate is unreliable because its placebo check failed.
+*Triple-A baseball, 2023–2025: a robot umpire compared with a human umpire whose calls can be challenged.*
 
-Plan: [analysis-plan.md](analysis-plan.md), locked at commit `cf24fcf` after three independent reviews, before any effect estimate was looked at. Results: `results/triple_a/`.
+**In weeks when Triple-A split its games, batters walked about 1.1 more times per 100 plate appearances when the robot called every pitch than when an umpire called them with challenges available (95% interval 0.7 to 1.5), and struck out about 0.8 fewer times (0.3 to 1.3).** Against the 10.8% walk rate of 2025, that is a rise of roughly 7% to 14%. Runs may have risen too, but the range includes no change (−0.03 to +0.49 per 27 outs).
+
+This matters because Triple-A tried both systems side by side before MLB chose challenges for 2026.
+
+![Extra walks in robot-called games: the main estimate and ten checks](../../results/triple_a/fig_walks.png)
+
+**The plan came first.** The [analysis plan](analysis-plan.md) was locked in commit `cf24fcf`, before any effect estimate was looked at. The script that produced the results records the plan's fingerprint (SHA-256) in [`summary.json`](../../results/triple_a/summary.json), and the plan file hasn't changed since. Three reviews by separate AI agents came before the lock. Their notes, which the plan mentions by file path, aren't in this repository.
 
 ## The natural experiment
 
@@ -19,7 +25,7 @@ Data: Baseball Savant's Triple-A pitch data. 6,688 games were downloaded; 6,460 
 | Runs per 27 outs | 5.44 | +0.23 | −0.03 to +0.49 |
 | Pitches per plate appearance | 3.91 | +0.013 | −0.008 to +0.035 |
 
-Walks is the one confirmatory test. The other three are adjusted for multiple testing (Holm): strikeouts p = 0.007, runs p = 0.16, pitches p = 0.22. Standard errors are clustered by series. The runs interval rules out a drop of more than 0.03 runs per 27 outs and a rise of more than 0.49. For pitches, see the failed placebo below.
+Walks is the one main test, chosen in advance. The other three are adjusted for running several tests (Holm's method): strikeouts p = 0.007, runs p = 0.16, pitches p = 0.22. Standard errors are clustered by series. The runs interval rules out a drop of more than 0.03 runs per 27 outs and a rise of more than 0.49. For pitches, see the failed placebo below.
 
 The ten pre-specified checks (`q1_robustness.csv`):
 - **Walks:** every version gives +0.93 to +1.11 points with intervals above zero, including six-game series only, games 1–3 as the robot days, a scheduling gap allowed to vary by month, and dropping the 12 days seen before the plan. 2024 alone, with one zone and the same season on both sides, gives +0.95 (+0.26 to +1.63).
@@ -54,4 +60,5 @@ pip install -e ".[dev]"
 python scripts/triple_a/fetch_aaa.py --out data/aaa/raw --seasons 2023 2024 2025   # ~30 min, Baseball Savant
 python scripts/triple_a/prepare.py      # stage 1: no outcome comparisons
 python scripts/triple_a/analyze.py      # stage 2: refuses unless the plan is final and committed
+python scripts/triple_a/figure.py       # the figure above, from the committed tables
 ```

@@ -496,7 +496,7 @@ def load_raw(raw_dir, seasons=(2023, 2024, 2025)) -> pd.DataFrame:
     if "game_type" in raw:
         raw = raw[raw["game_type"].fillna("R").eq("R")]
     raw = raw.drop_duplicates(["game_pk", "at_bat_number", "pitch_number"]).reset_index(drop=True)
-    # Low-cardinality text as categories to keep memory down (agent-vm has 4 GB).
+    # Low-cardinality text as categories to keep memory down (the full set fits in 4 GB).
     for c in ("home_team", "away_team", "inning_topbot", "stand", "p_throws", "game_type", "description"):
         if c in raw:
             raw[c] = raw[c].astype("category")

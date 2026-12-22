@@ -1,7 +1,7 @@
 [project]
 name = "absframing"
 version = "0.1.0"
-description = "What robot umpires did to catcher framing: a causal study on Statcast"
+description = "What robot umpires changed: a Triple-A natural experiment and MLB catcher framing under challenges"
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=1.26",

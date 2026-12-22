@@ -156,3 +156,15 @@ def test_replay_stakes_and_attention_switches(post2026):
     assert (c["challenges_observed"] == 0).all()
     assert (c["challenges_optimal"] > 0).all()
     assert np.allclose(c["runs_left"], c["runs_optimal"] - c["runs_actual"])
+
+
+def test_total_spread_ratio_and_league_totals():
+    rows = [{"fielder_2": c, "game_year": y, "qualified": True, "frame_init": k * v,
+             "frame_init_rate": v, "frame_net_rate": v}
+            for y, k in ((2025, 2.0), (2026, 1.0)) for c, v in enumerate(range(-5, 6))]
+    cs = pd.DataFrame(rows)
+    r = framing.total_spread_ratio(cs, 2026, 2025, n_boot=50)
+    # every catcher's total halves, so the ratio is 0.5 in every resample
+    assert r["ratio"] == pytest.approx(0.5) and r["lo95"] == pytest.approx(0.5) and r["hi95"] == pytest.approx(0.5)
+    sp = framing.league_spread(cs).set_index("game_year")
+    assert sp.loc[2025, "max_init_runs"] == 10 and sp.loc[2025, "top7_init_runs"] == pytest.approx(4.0)

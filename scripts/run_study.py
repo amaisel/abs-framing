@@ -163,6 +163,8 @@ def main():
     border["borderline_per_game"] = border["called"] * border["borderline_share"] / border["games"]
     border.to_csv(out / "borderline.csv", index=False)
     summary = {"called_pitches": int(len(df)), "league_spread": spread.to_dict("records"),
+               "total_spread_ratio": framing.total_spread_ratio(cs, ABS_YEAR, ABS_YEAR - 1, n_boot=args.boot,
+                                                                seed=args.seed),
                "selection_check": sel.to_dict("records"), "borderline": border.to_dict("records")}
     for outcome in ("frame_init_rate", "frame_net_rate"):
         pairs = persistence.build_pairs(cs, ABS_YEAR, outcome)

@@ -41,8 +41,9 @@ def predict(model, df: pd.DataFrame) -> np.ndarray:
 def add_expected_call(df: pd.DataFrame, seed: int = 0) -> pd.DataFrame:
     """Add ``p_strike`` using a model fit within each season.
 
-    Two-fold cross-fitting by game keeps a catcher's own pitches from shaping
-    the expectation the catcher is graded against.
+    Two-fold cross-fitting by game keeps a game's own pitches out of the model
+    that grades them. The same catcher's other games are still in the training
+    half, so a catcher has a small influence on their own expectation.
     """
     out = []
     for _, season in df.groupby("game_year"):
