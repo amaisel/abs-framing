@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -34,11 +35,14 @@ def plan_is_final(path: Path) -> bool:
 
 
 def plan_commit(path: Path) -> str:
-    try:
-        return subprocess.run(["git", "log", "-1", "--format=%H", "--", str(path)], cwd=ROOT,
-                              capture_output=True, text=True, check=True).stdout.strip()
-    except Exception:
-        return "unknown"
+    """Last commit of the plan; refuses if the plan has uncommitted edits."""
+    rel = str(path.relative_to(ROOT))
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", rel], cwd=ROOT,
+                           capture_output=True, text=True, check=True).stdout.strip()
+    if dirty:
+        raise SystemExit(f"{rel} has uncommitted changes; commit the locked plan first.")
+    return subprocess.run(["git", "log", "-1", "--format=%H", "--", rel], cwd=ROOT,
+                          capture_output=True, text=True, check=True).stdout.strip()
 
 
 def row(r: dict, **extra) -> dict:
@@ -55,10 +59,19 @@ def main(argv=None) -> int:
     ap.add_argument("--derived", type=Path, default=Path("data/aaa/derived"))
     ap.add_argument("--prep", type=Path, default=Path("results/triple_a/prep"))
     ap.add_argument("--out", type=Path, default=Path("results/triple_a"))
-    ap.add_argument("--plan", type=Path, default=PLAN, help="only for tests on synthetic data")
+    ap.add_argument("--synthetic-plan", type=Path, default=None,
+                    help="tests on synthetic data only: use this plan file instead of the real one")
     a = ap.parse_args(argv)
-    if not plan_is_final(a.plan):
-        raise SystemExit(f"{a.plan} is not marked 'Status: final'; lock the plan before running outcomes.")
+    plan = a.synthetic_plan or PLAN
+    if not plan_is_final(plan):
+        raise SystemExit(f"{plan} is not marked 'Status: final'; lock the plan before running outcomes.")
+    if a.synthetic_plan is None:
+        commit = plan_commit(PLAN)
+    else:
+        if not str(a.derived.resolve()).startswith("/tmp"):
+            raise SystemExit("--synthetic-plan is for synthetic data under /tmp only.")
+        commit = "synthetic"
+    plan_sha256 = hashlib.sha256(plan.read_bytes()).hexdigest()
     a.out.mkdir(parents=True, exist_ok=True)
 
     games = pd.read_parquet(a.derived / "games.parquet")
@@ -110,15 +123,25 @@ def main(argv=None) -> int:
     # ---- question 2: framing
     called = pd.read_parquet(a.derived / "called.parquet")
     ump = called["umpire_called"]
-    k = aaa.shrink_constant(called, ump)
+    k = aaa.shrink_constant_split_half(called, ump)
+    k_mom = aaa.shrink_constant(called, ump)
     fr = aaa.framing_leave_one_out(called, ump, k)
     d2 = aaa.q2_frame(df, fr)
+    d2m = aaa.q2_frame(df, aaa.framing_leave_one_out(called, ump, k_mom))
     q2 = []
     for o in ("bb_rate", "k_rate", "runs_per27"):
         q2.append(row(aaa.estimate_q2(d2, o), label=aaa.OUTCOME_LABEL[o], primary=(o == aaa.PRIMARY),
-                      clustering="catcher and series"))
+                      version="main: game's catcher, split-half shrinkage, clustered by catcher and series"))
         q2.append(row(aaa.estimate_q2(d2, o, cluster2=None), label=aaa.OUTCOME_LABEL[o], primary=False,
-                      clustering="catcher only"))
+                      version="clustered by catcher only"))
+        q2.append(row(aaa.estimate_q2(d2, o, f_col="F_team"), label=aaa.OUTCOME_LABEL[o], primary=False,
+                      version="team-season average framing (immune to catcher choice)"))
+        q2.append(row(aaa.estimate_q2(d2m, o), label=aaa.OUTCOME_LABEL[o], primary=False,
+                      version="moment-estimate shrinkage"))
+    adj2 = aaa.holm({r["outcome"]: r["p"] for r in q2
+                     if r["version"].startswith("main") and r["outcome"] != aaa.PRIMARY})
+    for r in q2:
+        r["p_holm_secondary"] = adj2.get(r["outcome"], float("nan")) if r["version"].startswith("main") else float("nan")
 
     # Mechanism: close called pitches, strike above expected, against framing.
     cp = called.merge(
@@ -127,13 +150,15 @@ def main(argv=None) -> int:
     margin = aaa.strike_margin_in(cp["plate_x"], cp["plate_z"], cp["sz_top"], cp["sz_bot"])
     cp = cp[np.abs(margin) < aaa.CLOSE_IN].reset_index(drop=True)
     X = aaa.q2_design(cp)
-    b, se = aaa.wls_cluster(cp["call"] - cp["p_strike"], X, np.ones(len(cp)),
-                            cp["fielder_2"].astype(str), cp["series_key"].astype(str))
+    b, se, V2 = aaa.wls_cluster(cp["call"] - cp["p_strike"], X, np.ones(len(cp)),
+                                cp["fielder_2"].astype(str), cp["series_key"].astype(str), return_cov=True)
     q2.append(row({"outcome": "called_strike_above_expected_close", "estimate": float(b["F_early_split"]),
                    "se": float(se["F_early_split"]), "umpire_day_slope": float(b["F"] + b["F_split"]),
-                   "n_team_games": int(cp["game_pk"].nunique()), "n_clusters": int(cp["fielder_2"].nunique())},
+                   "umpire_day_slope_se": float(np.sqrt(V2.loc["F", "F"] + V2.loc["F_split", "F_split"]
+                                                        + 2 * V2.loc["F", "F_split"])),
+                   "n_games": int(cp["game_pk"].nunique()), "n_clusters": int(cp["fielder_2"].nunique())},
                   label="called strikes above expected per close pitch (mechanism)", primary=False,
-                  clustering="catcher and series"))
+                  version="main: game's catcher, split-half shrinkage, clustered by catcher and series"))
     pd.DataFrame(q2).to_csv(a.out / "q2_framing.csv", index=False)
 
     # Who caught: did teams start their better framer on umpire days? (descriptive)
@@ -144,10 +169,16 @@ def main(argv=None) -> int:
     q2_sel = d2.groupby(["period", "early"]).agg(team_games=("F", "size"), mean_F=("F", "mean"),
                                                   top_framer_share=("top_framer", "mean")).reset_index()
     all_tg = df.groupby(["period", "early"]).size().rename("all_team_games").reset_index()
-    q2_sel.merge(all_tg, on=["period", "early"]).to_csv(a.out / "q2_catcher_selection.csv", index=False)
+    q2_sel = q2_sel.merge(all_tg, on=["period", "early"])
+    q2_sel.to_csv(a.out / "q2_catcher_selection.csv", index=False)
+    t = q2_sel.set_index(["period", "early"])["top_framer_share"]
+    selection_gap = float((t[("split", False)] - t[("split", True)]) - (t[("challenge", False)] - t[("challenge", True)]))
 
     summary = {
-        "plan_commit": plan_commit(a.plan),
+        "plan_commit": commit, "plan_sha256": plan_sha256,
+        "q2_selection_gap_top_framer_share": selection_gap,
+        "q2_headline": "team-season average framing" if abs(selection_gap) > 0.05 else "game's catcher",
+        "framing_shrink_k_moments": k_mom,
         "robot_threshold_agree_close": thr,
         "framing_shrink_k": k,
         "n_team_games": int(len(df)), "n_team_games_q2": int(len(d2)),

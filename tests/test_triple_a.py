@@ -153,3 +153,58 @@ def test_split_start_check_survives_a_blurry_robot():
     assert set(starts) == set(first_home.index)
     for home, d in starts.items():
         assert (d - first_home[home]).days <= 42
+
+
+def test_holiday_monday_opener_counts_as_robot_day():
+    rows = [(1, "2024-05-27", "H", "A"), (2, "2024-05-28", "H", "A"), (3, "2024-05-31", "H", "A"),
+            (4, "2024-06-03", "X", "Y"), (5, "2024-06-02", "X", "Y")]
+    s = aaa.assign_series(_games(rows)).set_index("game_pk")
+    assert s.loc[1, "early"] and s.loc[2, "early"] and not s.loc[3, "early"]  # Mon opener, Tue, Fri
+    assert not s.loc[4, "early"]  # a Monday that is not game 1
+
+
+def test_series_straddling_june_24_2024_takes_its_first_games_period():
+    rows = [(1, "2024-06-23", "H", "A"), (2, "2024-06-24", "H", "A"), (3, "2024-06-25", "H", "A"),
+            (4, "2024-06-25", "X", "Y")]
+    g = aaa.label_periods(aaa.assign_series(_games(rows))).set_index("game_pk")
+    assert g.loc[[1, 2, 3], "period"].tolist() == ["split"] * 3
+    assert g.loc[4, "period"] == "challenge"
+
+
+def test_intentional_walks_and_game_ending_outs():
+    raw = pd.DataFrame({
+        "game_pk": 1, "home_team": "H", "away_team": "A",
+        "inning": [9, 9, 9, 9, 9],
+        "inning_topbot": ["Top", "Top", "Top", "Bot", "Bot"],
+        "at_bat_number": [1, 2, 3, 4, 5],
+        "pitch_number": 1,
+        "events": ["intent_walk", "strikeout", "grounded_into_double_play", "walk", "single"],
+        "outs_when_up": [0, 0, 1, 0, 1],
+        "fielder_2": 9, "post_home_score": [0, 0, 0, 0, 1], "post_away_score": 0,
+    })
+    tg = aaa.team_games(raw).set_index("offense_team")
+    assert tg.loc["A", "pa"] == 2 and tg.loc["A", "bb"] == 0  # intentional walk is not a PA
+    assert tg.loc["A", "outs"] == 3
+    assert tg.loc["H", "outs"] == 1  # walk-off single with one out
+
+
+def test_two_way_clustering_matches_hand_formula():
+    rng = np.random.default_rng(0)
+    n = 400
+    c1, c2 = rng.integers(0, 20, n), rng.integers(0, 15, n)
+    X = pd.DataFrame({"const": 1.0, "x": rng.normal(size=n)})
+    y = 1 + 0.5 * X["x"] + rng.normal(size=n) + rng.normal(size=20)[c1]
+    w = np.ones(n)
+    _, se1 = aaa.wls_cluster(y, X, w, c1)
+    _, se2 = aaa.wls_cluster(y, X, w, c2)
+    _, se12 = aaa.wls_cluster(y, X, w, [f"{a}|{b}" for a, b in zip(c1, c2)])
+    _, se_tw = aaa.wls_cluster(y, X, w, c1, c2)
+    # V = V1 + V2 - V12 (same small-sample factors as the one-way fits)
+    assert se_tw["x"] ** 2 == pytest.approx(se1["x"] ** 2 + se2["x"] ** 2 - se12["x"] ** 2, rel=1e-9)
+
+
+def test_separating_threshold_is_midpoint_of_2024_split_medians():
+    g = pd.DataFrame({"season": 2024, "period": "split", "early": [True, True, False, False],
+                      "agree_close": [1.0, 0.9, 0.7, 0.8]})
+    thr, gap = aaa.separating_threshold(g)
+    assert thr == pytest.approx((0.95 + 0.75) / 2) and gap == pytest.approx(0.2)

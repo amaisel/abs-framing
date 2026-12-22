@@ -107,8 +107,10 @@ def assign_series(games: pd.DataFrame) -> pd.DataFrame:
         & ~g.groupby("series_id")["doubleheader"].transform("any")
     )
     # Who was scheduled to call the game. Called-pitch checks (outcome-blind)
-    # fit the weekday rule best: the robot called Tuesday-Thursday games.
-    g["early"] = dates.dt.day_of_week.isin([1, 2, 3])  # Tue-Thu: robot in split weeks
+    # fit the weekday rule best: the robot called Tuesday-Thursday games, and
+    # a holiday Monday that opened a series.
+    dow = dates.dt.day_of_week
+    g["early"] = dow.isin([1, 2, 3]) | (dow.eq(0) & g["series_pos"].eq(1))
     g["early_pos"] = g["series_pos"] <= 3  # games 1-3 of the series: robustness
     return g.sort_values("game_pk").reset_index(drop=True)
 
@@ -256,7 +258,7 @@ def _cr1_meat(Xw: np.ndarray, u: np.ndarray, clusters, n: int, k: int) -> np.nda
     return adj * (scores.T @ scores)
 
 
-def wls_cluster(y, X: pd.DataFrame, w, clusters, clusters2=None) -> tuple[pd.Series, pd.Series]:
+def wls_cluster(y, X: pd.DataFrame, w, clusters, clusters2=None, return_cov: bool = False):
     """Weighted least squares with a cluster-robust (CR1) covariance.
 
     With ``clusters2``, two-way clustering (Cameron, Gelbach and Miller):
@@ -277,7 +279,10 @@ def wls_cluster(y, X: pd.DataFrame, w, clusters, clusters2=None) -> tuple[pd.Ser
         meat = meat + _cr1_meat(Xw, u, clusters2, n, k) - _cr1_meat(Xw, u, both, n, k)
     V = XtX_inv @ meat @ XtX_inv
     se = np.sqrt(np.clip(np.diag(V), 0, None))
-    return pd.Series(beta, index=X.columns), pd.Series(se, index=X.columns)
+    out = (pd.Series(beta, index=X.columns), pd.Series(se, index=X.columns))
+    if return_cov:
+        return out + (pd.DataFrame(V, index=X.columns, columns=X.columns),)
+    return out
 
 
 def did_design(df: pd.DataFrame, early_col: str = "early",
@@ -426,6 +431,27 @@ def framing_leave_one_out(called: pd.DataFrame, umpire_mask: pd.Series,
     return j.reset_index()[["game_year", "fielder_2", "game_pk", "framing_loo", "n_loo"]]
 
 
+def shrink_constant_split_half(called: pd.DataFrame, umpire_mask: pd.Series, min_pitches: int = 400) -> float:
+    """k from split-half reliability (odd versus even games), per called pitch.
+
+    For catcher-seasons with at least ``min_pitches`` umpire-called pitches,
+    r = correlation of called-strikes-above-expected rates in odd and even
+    games. If reliability of a mean over n pitches is n / (n + k), then
+    k = n_half (1 - r) / r with n_half the median half-season count. Unlike
+    the moment estimate it allows for pitches being correlated within a game.
+    """
+    u = called[umpire_mask.to_numpy()].copy()
+    u["resid"] = u["call"] - u["p_strike"]
+    u["half"] = u["game_pk"].astype("int64") % 2
+    h = u.groupby(["game_year", "fielder_2", "half"])["resid"].agg(["sum", "size"]).unstack("half").dropna()
+    h = h[(h[("size", 0)] + h[("size", 1)]) >= min_pitches]
+    r0 = h[("sum", 0)] / h[("size", 0)]
+    r1 = h[("sum", 1)] / h[("size", 1)]
+    r = float(np.corrcoef(r0, r1)[0, 1])
+    n_half = float(np.median((h[("size", 0)] + h[("size", 1)]) / 2))
+    return n_half * (1 - r) / max(r, 1e-6)
+
+
 def shrink_constant(called: pd.DataFrame, umpire_mask: pd.Series) -> float:
     """Method-of-moments k = noise variance / skill variance, per called pitch.
 
@@ -548,6 +574,10 @@ def q2_frame(df: pd.DataFrame, framing: pd.DataFrame, min_share: float = 0.8,
     sd = d.groupby("season")["framing_loo"].transform("std")
     mu = d.groupby("season")["framing_loo"].transform("mean")
     d["F"] = (d["framing_loo"] - mu) / sd
+    # Team-season average of the catchers' framing: unaffected by which
+    # catcher a team picks on a given day (the catcher-choice check).
+    team = d.groupby(["season", "defense_team"])["framing_loo"].transform("mean")
+    d["F_team"] = (team - team.groupby(d["season"]).transform("mean")) / team.groupby(d["season"]).transform("std")
     return d.reset_index(drop=True)
 
 
@@ -564,7 +594,7 @@ def q2_design(d: pd.DataFrame, fe=("block", "venue_season", "month")) -> pd.Data
 
 
 def estimate_q2(d: pd.DataFrame, outcome: str, cluster: str = "catcher",
-                cluster2: str | None = "series_key") -> dict:
+                cluster2: str | None = "series_key", f_col: str = "F") -> dict:
     """Change in the framing slope when the robot calls the game (difference in differences).
 
     ``F_early_split`` is how much a 1-SD better framer's effect on the outcome
@@ -572,11 +602,12 @@ def estimate_q2(d: pd.DataFrame, outcome: str, cluster: str = "catcher",
     challenge-only weeks. If the robot ignores framing, it should cancel the
     slope seen in umpire games.
     """
-    dd = d.dropna(subset=[outcome])
+    dd = d.dropna(subset=[outcome]).assign(F=lambda x: x[f_col])
     X = q2_design(dd)
-    b, se = wls_cluster(dd[outcome], X, outcome_weights(dd, outcome), dd[cluster].astype(str),
-                        dd[cluster2].astype(str) if cluster2 else None)
+    b, se, V = wls_cluster(dd[outcome], X, outcome_weights(dd, outcome), dd[cluster].astype(str),
+                           dd[cluster2].astype(str) if cluster2 else None, return_cov=True)
     late_split = b["F"] + b["F_split"]
+    late_se = np.sqrt(V.loc["F", "F"] + V.loc["F_split", "F_split"] + 2 * V.loc["F", "F_split"])
     return {"outcome": outcome, "estimate": float(b["F_early_split"]), "se": float(se["F_early_split"]),
-            "umpire_day_slope": float(late_split), "n_team_games": int(len(dd)),
-            "n_clusters": int(dd[cluster].nunique())}
+            "umpire_day_slope": float(late_split), "umpire_day_slope_se": float(late_se),
+            "n_team_games": int(len(dd)), "n_clusters": int(dd[cluster].nunique())}

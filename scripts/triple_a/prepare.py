@@ -187,10 +187,11 @@ def main(argv=None) -> int:
     keep_c = ["game_pk", "game_year", "fielder_2", "call", "p_strike", "plate_x", "plate_z",
               "sz_top", "sz_bot", "umpire_called"]
     called[keep_c].to_parquet(a.derived / "called.parquet")
-    k = aaa.shrink_constant(called, ump)
+    k = aaa.shrink_constant_split_half(called, ump)
+    k_mom = aaa.shrink_constant(called, ump)
     fr = aaa.framing_leave_one_out(called, ump, k)
     d2 = aaa.q2_frame(df, fr)
-    power["q2"] = {"shrink_k": k, "n_team_games": int(len(d2)), "n_catchers": int(d2["catcher"].nunique()),
+    power["q2"] = {"shrink_k_split_half": k, "shrink_k_moments": k_mom, "n_team_games": int(len(d2)), "n_catchers": int(d2["catcher"].nunique()),
                    "note": "SE of the change in a 1-SD framer's effect on robot days; full design, estimate discarded."}
     for o in ("bb_rate", "runs_per27"):
         se = aaa.estimate_q2(d2, o)["se"]
