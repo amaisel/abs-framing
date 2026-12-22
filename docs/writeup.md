@@ -4,9 +4,9 @@
 
 ## Verdict for a front office
 
-**Framing survived its first ABS season mostly intact. Don't write it off, and look again after 2027.** Umpires still make the first call on every pitch, and challenges touched 2.8% of called pitches. Among regulars, the spread in first-call framing barely moved (1.12 to 1.11 runs per 1,000 called pitches). Against the rest of the field, 2025's best framers lost about 2.5 runs in 2026, or 31% of their predicted edge. The first-call part of that loss is within the range seen in seasons before ABS. One season and five catchers can't rule out no loss, or a much larger one.
+**One season is too thin to say how much framing lost. Don't write it off, and look again after 2027.** Umpires still make the first call on every pitch, and challenges touched 2.8% of called pitches. Among regulars, the spread in first-call framing barely moved (1.12 to 1.11 runs per 1,000 called pitches). The point estimates say 2025's best framers lost 30–40% of their edge over the field: about 2.8 runs, or 0.3 wins, a season. But the first-call part of that loss is within the range of seasons before ABS, and no loss can't be ruled out.
 
-**Challenge policy is a probable edge of uncertain size.** Under the best-fitting model, teams left about 6 runs each on the table, mostly by holding challenges too long early in games. That figure moves a lot with one assumption, how well players see the pitch. Use it to justify studying your own club's challenge decisions, not as runs to bank.
+**Challenge policy is a probable edge of uncertain size.** Under the best-fitting model, teams left about 6 runs (0.6 wins) each on the table. Most of it came from fielding sides holding challenges too long early in games. That figure moves a lot with one assumption, how well players see the pitch. Use it to justify studying your own club's challenge decisions, not as runs to bank.
 
 ## Finding 1: framing still carries over, possibly a little less
 
@@ -19,19 +19,19 @@ For each season, a catcher's framing rate is regressed on the same catcher's rat
 
 This compares one ABS season with history. It can't separate ABS from anything else that changed in 2026, and the bootstrap doesn't capture a shock common to the whole season.
 
-**Elite framers: the pre-registered measure and why it isn't the headline.** The plan's headline was the raw gap for 2025's top-decile framers: their actual 2026 net framing minus a no-ABS prediction. Five catchers were in the top decile and qualified in both seasons. Their 2025 rate of 2.34 runs per 1,000 called pitches was predicted to regress to 1.31. They posted −0.35 after challenges, a raw gap of **−10.0 runs a season (127% of the predicted edge)**. On first calls alone, the raw gap is −2.4 runs (31%).
+**Elite framers: the pre-registered measure and why it isn't the headline.** The plan's headline was the raw gap for 2025's top-decile framers: their actual 2026 net framing minus a no-ABS prediction. Seven catchers made the top decile of 2025's 64 qualifiers, and all seven qualified again in 2026. Their 2025 rate of 1.97 runs per 1,000 called pitches was predicted to regress to 1.09. They posted −0.60 after challenges, a raw gap of **−10.8 runs a season (1.1 wins, 155% of the predicted rate)**. On first calls alone, the raw gap is −2.8 runs (41%).
 
 Most of the raw net gap isn't about elite framers. Batter-won overturns cost *every* catcher, and the plan's measure didn't anticipate that. The split, in runs per season for this group:
 
 | Component | Runs |
 |---|---|
-| Regression to the mean (not in the gap) | −6.3 |
-| League-wide loss to batter challenges, every catcher | −6.9 |
-| League-wide first-call shift, every catcher | −0.6 |
-| Elite first-call change vs the field | −1.8 |
+| Regression to the mean (not in the gap) | −5.5 |
+| League-wide loss to batter challenges, every catcher | −7.3 |
+| League-wide first-call shift, every catcher | −0.7 |
+| Elite first-call change vs the field | −2.2 |
 | Elite loss to challenges vs the field | −0.7 |
 
-The last four rows add up to the raw gap of −10.0. A team choosing between catchers can only buy the last two, **−2.5 runs (31% of the predicted edge, so about 69% kept)**, so I lead with them. The same first-call calculation run on seasons before ABS gives −0.6 runs (2023), −2.6 (2024) and +1.0 (2025). The 2026 first-call figure of −1.8 is inside that range.
+The last four rows add up to the raw gap of −10.8. A team choosing between catchers can only buy the last two, **−2.8 runs a season (0.3 wins, 40% of the predicted edge over the field)**, so I lead with them. The same first-call calculation run on seasons before ABS gives −0.3 runs (2023), −2.6 (2024) and +2.4 (2025). The 2026 first-call figure of −2.2 is inside that range.
 
 ![Elite framers](../results/fig_elite.png)
 
@@ -39,29 +39,29 @@ Playing time doesn't settle it. In 2026, 2025's top-decile and bottom-decile fra
 
 ## Finding 2: challenge policy
 
-**Data.** Savant's game feed lists 10,556 challenges. Batter totals match Savant's ABS leaderboard exactly (4,766 challenges, 2,328 overturns). Fielder totals are two challenges and one overturn short. Ten challenges sit on pitches with no called-pitch record: six automatic pitch-clock calls and four that Statcast logs as fouls. The rebuilt ABS zone agrees with the recorded result on all of the remaining 10,546.
+**Data.** Savant's game feed lists 10,556 challenges. Batter totals match Savant's ABS leaderboard exactly (4,766 challenges, 2,328 overturns). Fielder totals are two challenges and one overturn short. Ten challenges sit on pitches with no called-pitch record: six automatic pitch-clock calls and four that Statcast logs as fouls. The rebuilt ABS zone agrees with the recorded result on all of the remaining 10,546. Three of those are batter challenges where Statcast records a ball, so the challenge is on the wrong side of the call. The replay drops them and uses 10,543.
 
-**Model.** A player challenges when their noisy view of the pitch clears a threshold. The threshold rises with what is at stake in keeping the challenge. Fitted this way, fielders read the pitch to about ±1.9 inches and batters to about ±3.2. Holding a team's last challenge is worth about 0.14 runs in the 1st inning, 0.09 in the 5th and 0.04 in the 8th. Against a typical flip worth 0.10 runs, a challenge pays at about a 58% chance of winning in the 1st and about 30% in the 8th.
+**Model.** A player challenges when their noisy view of the pitch clears a threshold. The threshold rises with what is at stake in keeping the challenge. Fitted this way, fielders read the pitch to about ±1.9 inches and batters to about ±3.2. Holding a team's last challenge is worth about 0.14 runs in the 1st inning, 0.10 in the 5th and 0.05 in the 8th. Against a typical flip worth 0.10 runs, a challenge pays at about a 59% chance of winning in the 1st and about 33% in the 8th.
 
-**Replay.** Every 2026 game is replayed on its real pitch stream, tracking each team's challenges as they are won and lost. At players' own fitted thresholds, the replay comes within 1% of real challenge counts. For overturns it comes within 0.1% for fielders and 2.8% for batters. It earns 3.1% fewer runs than fielders did and 10.5% fewer than batters did, so batters choose their spots better than the model can see.
+**Replay.** Every 2026 game is replayed on its real pitch stream, tracking each team's challenges as they are won and lost. At players' own fitted thresholds, the replay comes within 1% of the season's real challenge counts. For overturns it comes within 0.1% for fielders and 2.5% for batters. It earns 2.6% fewer runs than fielders did and 9.4% fewer than batters did, so batters choose their spots better than the model can see. By inning the fit is looser: batters' replayed challenges run 14% low in the 1st and 21–27% high in the 8th and 9th.
 
 | | Challenges, actual → best | Runs, actual → best |
 |---|---|---|
-| Fielding side | 5,784 → 8,138 | 563 → 666 |
-| Batting side | 4,759 → 7,199 | 425 → 515 |
+| Fielding side | 5,784 → 7,956 | 563 → 667 |
+| Batting side | 4,759 → 6,911 | 425 → 513 |
 
-The gap is 193 runs league-wide, about 6 per team. Fielding sides leave 121 runs in innings 1–5 and match or beat the benchmark from the 6th inning on. Batters fall short in every inning except the 9th, including 14 runs in the 8th. The result depends on the noise estimate:
+The gap is 192 runs league-wide, about 6 per team. Fielding sides leave 112 runs in innings 1–5, fall short by 1–2 runs in each of the 6th to 8th, and beat the benchmark in the 9th. Batters fall short through the 8th, but the late-inning batter figures are the least reliable because the fit there is loosest. The result depends on the noise estimate:
 
 | Noise scale | 0.75 | 1.0 | 1.25 | 1.5 |
 |---|---|---|---|---|
-| Replay at players' thresholds (actual: 988 runs) | 895 | 926 | 860 | 736 |
-| Runs left vs actual | 455 | 193 | 20 | −103 |
+| Replay at players' thresholds (actual: 988 runs) | 901 | 934 | 868 | 740 |
+| Runs left vs actual | 457 | 192 | 18 | −104 |
 
-The fitted scale of 1.0 reproduces real play best, and at 1.25 or more the replay no longer matches it. Within the model, the best rule beats players' own fitted rule by about 150 runs or more at every scale.
+The fitted scale of 1.0 reproduces real play best. At 0.75 and 1.25 the replay misses real runs by 9–12%. Within the model, the best rule beats players' own fitted rule by at least 138 runs at every scale.
 
 ![Runs left by team](../results/fig_runs_left.png)
 
-By team, the gap runs from −2.0 to 12.4 runs, with game-bootstrap intervals of about ±4 runs. 21 teams' 90% intervals sit above zero, but the order is mostly noise.
+By team, the gap runs from −2.0 to 12.5 runs, with game-bootstrap intervals of about ±4 runs. Twenty teams' 90% intervals sit above zero, but the order is mostly noise.
 
 ## Limits
 

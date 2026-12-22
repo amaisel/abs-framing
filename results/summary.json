@@ -189,17 +189,18 @@
   },
   "elite_gap_init": {
     "gap_field_rate": -0.10470569897086683,
-    "gap_vs_field_rate": -0.2973820655052165,
-    "gap_vs_field_runs_per_season": -1.8049307083773611,
-    "gap_vs_field_share": 0.2277720305058348,
-    "n_top": 5,
-    "rate_prev": 2.336684161120948,
-    "rate_predicted": 1.305612742902595,
-    "rate_actual": 0.9035249784265116,
-    "gap_rate": -0.40208776447608335,
-    "gap_runs_per_season": -2.44043147771114,
-    "gap_wins_per_season": -0.24404314777111402,
-    "share_of_predicted_lost": 0.3079686274983616
+    "gap_vs_field_rate": -0.3392341456352918,
+    "gap_vs_field_runs_per_season": -2.1561722296579147,
+    "gap_vs_field_share": 0.30129314589361006,
+    "n_top_season": 7,
+    "n_top": 7,
+    "rate_prev": 1.964586449843402,
+    "rate_predicted": 1.0941760313090703,
+    "rate_actual": 0.6502361867029115,
+    "gap_rate": -0.44393984460615865,
+    "gap_runs_per_season": -2.8216816523167445,
+    "gap_wins_per_season": -0.28216816523167443,
+    "share_of_predicted_lost": 0.4057298203425549
   },
   "did_net": {
     "beta_pre": 0.5682290032571985,
@@ -214,117 +215,118 @@
   },
   "elite_gap_net": {
     "gap_field_rate": -1.2452577551212056,
-    "gap_vs_field_rate": -0.4100259777094286,
-    "gap_vs_field_runs_per_season": -2.4886116691096056,
-    "gap_vs_field_share": 0.3140486947131601,
-    "n_top": 5,
-    "rate_prev": 2.336684161120948,
-    "rate_predicted": 1.305612742902595,
-    "rate_actual": -0.34967098992803913,
-    "gap_rate": -1.6552837328306342,
-    "gap_runs_per_season": -10.04657908804225,
-    "gap_wins_per_season": -1.0046579088042251,
-    "share_of_predicted_lost": 1.2678213672690282
+    "gap_vs_field_rate": -0.4476360682549023,
+    "gap_vs_field_runs_per_season": -2.845174849828159,
+    "gap_vs_field_share": 0.39757106103630174,
+    "n_top_season": 7,
+    "n_top": 7,
+    "rate_prev": 1.964586449843402,
+    "rate_predicted": 1.0941760313090703,
+    "rate_actual": -0.5987177920670378,
+    "gap_rate": -1.692893823376108,
+    "gap_runs_per_season": -10.760033141378543,
+    "gap_wins_per_season": -1.0760033141378542,
+    "share_of_predicted_lost": 1.5471859873869955
   },
   "elite_placebo": [
     {
       "placebo_year": 2023,
-      "n_top": 5,
-      "gap_vs_field_runs_per_season": -0.579925895843986,
-      "gap_vs_field_share": 0.07851854926829195
+      "n_top": 7,
+      "gap_vs_field_runs_per_season": -0.28634608201033934,
+      "gap_vs_field_share": 0.04443792699444361
     },
     {
       "placebo_year": 2024,
       "n_top": 6,
       "gap_vs_field_runs_per_season": -2.564073648984039,
-      "gap_vs_field_share": 0.3424361008273197
+      "gap_vs_field_share": 0.3604056626025977
     },
     {
       "placebo_year": 2025,
-      "n_top": 5,
-      "gap_vs_field_runs_per_season": 1.0333821110701495,
-      "gap_vs_field_share": -0.14398337579068907
+      "n_top": 6,
+      "gap_vs_field_runs_per_season": 2.37421482890432,
+      "gap_vs_field_share": -0.3447549870045682
     }
   ],
   "decomposition": [
     {
       "component": "field first-call shift",
       "runs_per_1000_called": -0.10470569897086683,
-      "runs_per_season": -0.6355007693337791
+      "runs_per_season": -0.6655094226588296
     },
     {
       "component": "regression to the mean",
-      "runs_per_1000_called": -1.0310714182183531,
-      "runs_per_season": -6.257984865734472
+      "runs_per_1000_called": -0.8704104185343318,
+      "runs_per_season": -5.532328620204213
     },
     {
       "component": "first-call change vs field",
-      "runs_per_1000_called": -0.2973820655052165,
-      "runs_per_season": -1.8049307083773611
+      "runs_per_1000_called": -0.3392341456352918,
+      "runs_per_season": -2.1561722296579147
     },
     {
       "component": "challenged away vs field",
-      "runs_per_1000_called": -0.1126439122042121,
-      "runs_per_season": -0.6836809607322449
+      "runs_per_1000_called": -0.10840192261961051,
+      "runs_per_season": -0.6890026201702444
     },
     {
       "component": "league-wide loss to batter challenges",
       "runs_per_1000_called": -1.1405520561503388,
-      "runs_per_season": -6.922466649598866
+      "runs_per_season": -7.249348868891554
     }
   ],
   "sensitivity_sigma": [
     {
       "sigma_scale": 0.75,
       "runs_actual": 988.2381714481426,
-      "runs_observed": 895.4197230285987,
-      "runs_optimal": 1443.038443317037,
-      "left_vs_actual": 454.80027186889447,
-      "left_vs_observed": 547.6187202884383
+      "runs_observed": 900.5638505619772,
+      "runs_optimal": 1445.2800567414865,
+      "left_vs_actual": 457.04188529334397,
+      "left_vs_observed": 544.7162061795093
     },
     {
       "sigma_scale": 1.0,
       "runs_actual": 988.2381714481426,
-      "runs_observed": 926.0150759314195,
-      "runs_optimal": 1180.8917923408835,
-      "left_vs_actual": 192.65362089274095,
-      "left_vs_observed": 254.87671640946405
+      "runs_observed": 933.82397768391,
+      "runs_optimal": 1179.9361924613904,
+      "left_vs_actual": 191.69802101324785,
+      "left_vs_observed": 246.1122147774804
     },
     {
       "sigma_scale": 1.25,
       "runs_actual": 988.2381714481426,
-      "runs_observed": 860.3488191325865,
-      "runs_optimal": 1007.9564421521834,
-      "left_vs_actual": 19.718270704040833,
-      "left_vs_observed": 147.60762301959687
+      "runs_observed": 867.8172989085796,
+      "runs_optimal": 1005.75836333252,
+      "left_vs_actual": 17.520191884377482,
+      "left_vs_observed": 137.94106442394047
     },
     {
       "sigma_scale": 1.5,
       "runs_actual": 988.2381714481426,
-      "runs_observed": 736.399076206855,
-      "runs_optimal": 885.5751424191263,
-      "left_vs_actual": -102.66302902901623,
-      "left_vs_observed": 149.17606621227128
+      "runs_observed": 740.1064058774784,
+      "runs_optimal": 883.8430743671927,
+      "left_vs_actual": -104.39509708094988,
+      "left_vs_observed": 143.73666848971425
     }
   ],
-  "team_runs_left_sd_mean": 2.574891874814353,
+  "team_runs_left_sd_mean": 2.561434827858886,
   "perception": [
     {
       "side": "defense",
-      "a": -1.3171335942108222,
-      "b": 0.5300120536222022,
-      "c": -0.38779303708988844,
-      "sigma": 1.8867495430826746,
-      "m50": 2.48510120705611,
+      "a": -1.2952263967894215,
+      "b": 0.5301134997313591,
+      "c": -0.40880399768982467,
+      "sigma": 1.886388481913328,
+      "m50": 2.4433001563736667,
       "n": 110551
     },
     {
       "side": "offense",
-      "a": -1.5930859122207524,
-      "b": 0.3159513183939415,
-      "c": -0.410279272267218,
-      "sigma": 3.165044555228466,
-      "m50": 5.042187892485465,
+      "a": -1.5760250968531038,
+      "b": 0.31662025538090544,
+      "c": -0.44109602183794167,
+      "sigma": 3.1583576319113393,
+      "m50": 4.977650892729808,
       "n": 87418
     }
   ],
@@ -332,28 +334,28 @@
     {
       "side": "defense",
       "challenges_actual": 5784.0,
-      "challenges_observed": 5750.9,
-      "challenges_optimal": 8137.6,
+      "challenges_observed": 5735.85,
+      "challenges_optimal": 7956.2,
       "overturns_actual": 3353.0,
-      "overturns_observed": 3355.9,
-      "overturns_optimal": 3793.0,
+      "overturns_observed": 3348.5,
+      "overturns_optimal": 3765.95,
       "runs_actual": 562.8232780869638,
-      "runs_observed": 545.1018545187517,
-      "runs_optimal": 665.5656892088907,
-      "runs_left": 102.74241112192692
+      "runs_observed": 548.334901399025,
+      "runs_optimal": 666.720310975464,
+      "runs_left": 103.89703288850023
     },
     {
       "side": "offense",
       "challenges_actual": 4759.0,
-      "challenges_observed": 4768.400000000001,
-      "challenges_optimal": 7199.2,
+      "challenges_observed": 4751.0,
+      "challenges_optimal": 6910.900000000001,
       "overturns_actual": 2327.0,
-      "overturns_observed": 2392.65,
-      "overturns_optimal": 2791.95,
+      "overturns_observed": 2386.25,
+      "overturns_optimal": 2737.95,
       "runs_actual": 425.41489336117877,
-      "runs_observed": 380.9132214126677,
-      "runs_optimal": 515.3261031319927,
-      "runs_left": 89.91120977081391
+      "runs_observed": 385.489076284885,
+      "runs_optimal": 513.2158814859263,
+      "runs_left": 87.8009881247475
     }
   ]
 }

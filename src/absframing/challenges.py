@@ -165,13 +165,17 @@ def _threshold(q: np.ndarray, breakeven: np.ndarray) -> np.ndarray:
 
 
 def hold_value(
-    opp: pd.DataFrame, team_games: int, slots: int = 40, max_draws: int = 20000, seed: int = 0
+    opp: pd.DataFrame, team_games: int, slots: int = 40, max_draws: int = 20000, seed: int = 0,
+    arrivals: pd.Series | None = None,
 ) -> pd.DataFrame:
     """Value of holding n challenges at the middle of each inning, by backward induction.
 
     Opportunities arrive in ``slots`` steps per inning with the 2026 arrival
     rate; each draws (p, RV) from that inning's empirical pool, which mixes
     offense and defense because the two share one pool of challenges.
+    ``arrivals`` (called pitches per stage, whatever challenges were held)
+    sets the arrival rate; without it the rate counts only pitches against a
+    side that still held a challenge, which understates it late in games.
     """
     rng = np.random.default_rng(seed)
     n_max = START_CHALLENGES
@@ -179,7 +183,7 @@ def hold_value(
     rows = []
     for stage in range(LAST_STAGE, 0, -1):
         pool = opp[opp["stage"] == stage]
-        rate = len(pool) / team_games
+        rate = (arrivals[stage] if arrivals is not None else len(pool)) / team_games
         q = min(rate / slots, 1.0)
         if len(pool) > max_draws:
             pool = pool.iloc[rng.choice(len(pool), max_draws, replace=False)]

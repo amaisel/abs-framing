@@ -107,13 +107,26 @@ def slope_by_pair(pairs: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def elite_gap(pairs: pd.DataFrame, top_share: float = 0.10) -> dict:
+def elite_gap(pairs: pd.DataFrame, top_share: float = 0.10, cs: pd.DataFrame | None = None) -> dict:
     """For the top framers going into the ABS season: predicted rate with no
-    ABS (from pre-period persistence) versus the rate they actually posted."""
+    ABS (from pre-period persistence) versus the rate they actually posted.
+
+    With ``cs`` the cut is the top decile of *all* qualified catchers in the
+    season before (the plan's definition); those who didn't qualify again
+    can't be measured and drop out (``n_top_season`` counts them all).
+    Without it, the cut is taken within the paired sample.
+    """
     pre = pairs[pairs["post"].eq(0)]
     a, b = _ols(np.column_stack([np.ones(len(pre)), pre["x"]]), pre["y"].to_numpy())
     post = pairs[pairs["post"].eq(1)]
-    cut = post["x"].quantile(1 - top_share)
+    n_top_season = None
+    if cs is not None:
+        prev_year = int(post["year"].iloc[0])
+        q = cs[(cs["game_year"] == prev_year) & cs["qualified"]]["frame_init_rate"]
+        cut = q.quantile(1 - top_share)
+        n_top_season = int((q >= cut).sum())
+    else:
+        cut = post["x"].quantile(1 - top_share)
     top = post[post["x"] >= cut]
     predicted = a + b * top["x"]
     per_season_called = top["n_called_next"].mean()
@@ -123,11 +136,13 @@ def elite_gap(pairs: pd.DataFrame, top_share: float = 0.10) -> dict:
     # would pay to avoid is the top group's gap minus the field's.
     field_gap = (post["y"] - (a + b * post["x"])).mean()
     rel = gap_rate - field_gap
+    predicted_edge = predicted.mean() - (a + b * post["x"]).mean()  # over the field
     return {
         "gap_field_rate": field_gap,
         "gap_vs_field_rate": rel,
         "gap_vs_field_runs_per_season": rel * per_season_called / 1000.0,
-        "gap_vs_field_share": -rel / predicted.mean(),  # share of the predicted edge lost vs the field
+        "gap_vs_field_share": -rel / predicted_edge,  # share of the predicted edge over the field lost
+        "n_top_season": n_top_season,
         "n_top": len(top),
         "rate_prev": top["x"].mean(),
         "rate_predicted": predicted.mean(),
@@ -171,7 +186,7 @@ def elite_placebo(cs: pd.DataFrame, first_post: int, last_post: int,
         pairs = build_pairs(sub, year, outcome)
         if pairs["post"].eq(0).sum() < 10:
             continue
-        g = elite_gap(pairs)
+        g = elite_gap(pairs, cs=sub)
         rows.append({"placebo_year": year, **g})
     return pd.DataFrame(rows)
 

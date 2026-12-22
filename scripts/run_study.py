@@ -157,7 +157,7 @@ def main():
         pairs = persistence.build_pairs(cs, ABS_YEAR, outcome)
         did = persistence.fit_did(pairs, n_boot=args.boot, seed=args.seed)
         slopes = persistence.slope_by_pair(pairs)
-        gap = persistence.elite_gap(pairs)
+        gap = persistence.elite_gap(pairs, cs=cs)
         tag = outcome.replace("_rate", "").replace("frame_", "")
         slopes.to_csv(out / f"slopes_{tag}.csv", index=False)
         summary[f"did_{tag}"] = did.as_dict()
@@ -172,7 +172,8 @@ def main():
                                         "gap_vs_field_share"]].to_dict("records")
     pairs_net = persistence.build_pairs(cs, ABS_YEAR, "frame_net_rate")
     post_pairs = pairs_net[pairs_net["post"].eq(1)]
-    top = post_pairs[post_pairs["x"] >= post_pairs["x"].quantile(0.9)]
+    q25 = cs[(cs["game_year"] == ABS_YEAR - 1) & cs["qualified"]]["frame_init_rate"]
+    top = post_pairs[post_pairs["x"] >= q25.quantile(0.9)]
     n_top_called = top["n_called_next"].mean()
     decomp = persistence.decomposition(summary["elite_gap_init"], summary["elite_gap_net"], n_top_called)
     decomp.to_csv(out / "decomposition.csv", index=False)
@@ -187,13 +188,14 @@ def main():
         # perception probit, so players' leverage-dependent thresholds are not
         # read as noise, and dV is recomputed with the sharper beliefs.
         team_games = 2 * post["game_pk"].nunique()
+        arrivals = post["inning"].clip(upper=challenges.LAST_STAGE).value_counts()
         perc = challenges.fit_perception(opp)
         opp = challenges.add_belief(opp, perc)
-        dv = challenges.hold_value(opp, team_games)
+        dv = challenges.hold_value(opp, team_games, arrivals=arrivals)
         opp = challenges.add_stakes(opp, dv)
         perc = challenges.fit_perception(opp)
         opp = challenges.add_belief(opp, perc)
-        dv = challenges.hold_value(opp, team_games)
+        dv = challenges.hold_value(opp, team_games, arrivals=arrivals)
         sim = challenges.simulate_policies(post, perc, dv, opp, n_sims=args.sims, seed=args.seed)
         perc.to_csv(out / "perception.csv", index=False)
         dv.to_csv(out / "hold_value.csv", index=False)
@@ -209,7 +211,7 @@ def main():
             p2 = perc.assign(sigma=perc["sigma"] * scale, b=perc["b"] / scale, a=perc["a"] / scale,
                              c=perc["c"] / scale)
             o2 = challenges.add_belief(opp, p2)
-            dv2 = challenges.hold_value(o2, team_games)
+            dv2 = challenges.hold_value(o2, team_games, arrivals=arrivals)
             s2 = challenges.simulate_policies(post, p2, dv2, opp, n_sims=args.sims, seed=args.seed)
             r = s2.groupby("policy")["runs"].sum()
             sens.append({"sigma_scale": scale, "runs_actual": r["actual"], "runs_observed": r["observed"],
