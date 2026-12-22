@@ -80,18 +80,42 @@ def fig_breakeven(dv: pd.DataFrame, out: Path):
     plt.close(fig)
 
 
-def fig_runs_left(by_team: pd.DataFrame, out: Path):
-    d = by_team.sort_values("runs_left")
-    fig, ax = plt.subplots(figsize=(6.4, 5.2))
-    ax.barh(d["team"], d["runs_left"], color=ACCENT, height=0.65)
+def fig_runs_left(ti: pd.DataFrame, out: Path):
+    d = ti.sort_values("runs_left")
+    fig, ax = plt.subplots(figsize=(6.4, 5.6))
+    y = range(len(d))
+    ax.errorbar(d["runs_left"], y, xerr=[d["runs_left"] - d["lo90"], d["hi90"] - d["runs_left"]],
+                fmt="o", color=ACCENT, ecolor="#e8a3ad", elinewidth=2, markersize=4)
+    ax.set_yticks(list(y), d["team"])
     ax.axvline(0, color=MUTED, linewidth=0.8)
-    ax.set_xlabel("Runs below the best feasible challenge policy, 2026", color=INK)
-    ax.set_title("Runs each team left on the table with ABS challenges",
-                 loc="left", fontsize=10, color=INK)
+    ax.set_xlabel("Runs below the benchmark challenge policy, 2026 (90% game-bootstrap interval)",
+                  color=INK, fontsize=8)
+    ax.set_title("Runs each team left on the table with ABS challenges\n"
+                 "Intervals overlap heavily: treat the order as noise", loc="left", fontsize=10, color=INK)
     ax.tick_params(axis="y", labelsize=7)
     for sp in ("top", "right"):
         ax.spines[sp].set_visible(False)
     ax.tick_params(colors=MUTED)
+    fig.tight_layout()
+    fig.savefig(out, dpi=160)
+    plt.close(fig)
+
+
+def fig_elite(cs: pd.DataFrame, top_ids, gap: dict, out: Path):
+    """2025's top framers: their 2025 rate, the no-ABS prediction for 2026, and
+    2026 first-call and net rates."""
+    c = cs[cs["fielder_2"].isin(top_ids) & (cs["game_year"] == ABS_YEAR)]
+    vals = [gap["rate_prev"], gap["rate_predicted"], c["frame_init_rate"].mean(), c["frame_net_rate"].mean()]
+    labels = ["2025 actual", "2026 predicted\n(no ABS)", "2026 first calls", "2026 after\nbatter challenges"]
+    fig, ax = plt.subplots(figsize=(6.4, 3.6))
+    ax.bar(labels, vals, color=[PRE, MUTED, ACCENT, ACCENT], width=0.6)
+    for i, v in enumerate(vals):
+        ax.text(i, v + (0.05 if v >= 0 else -0.15), f"{v:.2f}", ha="center", color=INK, fontsize=9)
+    ax.axhline(0, color=MUTED, linewidth=0.8)
+    ax.set_ylabel("Framing runs per 1,000 called pitches", color=INK, fontsize=8)
+    ax.set_title(f"2025's top-decile framers (n = {gap['n_top']}), before and after ABS",
+                 loc="left", fontsize=10, color=INK)
+    style(ax)
     fig.tight_layout()
     fig.savefig(out, dpi=160)
     plt.close(fig)
@@ -141,6 +165,20 @@ def main():
         if tag == "net":
             fig_slopes(slopes, out / "fig_persistence.png")
 
+    # Pre-ABS placebo for the elite gap, and the three-way decomposition.
+    placebo = persistence.elite_placebo(cs, 2023, ABS_YEAR - 1)
+    placebo.to_csv(out / "elite_placebo.csv", index=False)
+    summary["elite_placebo"] = placebo[["placebo_year", "n_top", "gap_vs_field_runs_per_season",
+                                        "gap_vs_field_share"]].to_dict("records")
+    pairs_net = persistence.build_pairs(cs, ABS_YEAR, "frame_net_rate")
+    post_pairs = pairs_net[pairs_net["post"].eq(1)]
+    top = post_pairs[post_pairs["x"] >= post_pairs["x"].quantile(0.9)]
+    n_top_called = top["n_called_next"].mean()
+    decomp = persistence.decomposition(summary["elite_gap_init"], summary["elite_gap_net"], n_top_called)
+    decomp.to_csv(out / "decomposition.csv", index=False)
+    summary["decomposition"] = decomp.to_dict("records")
+    fig_elite(cs, top["fielder_2"], summary["elite_gap_init"], out / "fig_elite.png")
+
     post = df[df["game_year"] == ABS_YEAR]
     if post["challenged"].any():
         post = challenges.add_challenge_state(post)
@@ -180,7 +218,10 @@ def main():
         pd.DataFrame(sens).to_csv(out / "sensitivity_sigma.csv", index=False)
         summary["sensitivity_sigma"] = sens
         fig_breakeven(dv, out / "fig_breakeven.png")
-        fig_runs_left(by_team, out / "fig_runs_left.png")
+        ti = challenges.team_intervals(sim, seed=args.seed)
+        ti.to_csv(out / "challenges_team_intervals.csv", index=False)
+        summary["team_runs_left_sd_mean"] = float(ti["sd"].mean())
+        fig_runs_left(ti, out / "fig_runs_left.png")
         summary["perception"] = perc.to_dict("records")
         summary["challenges_by_side"] = by_side.to_dict("records")
 

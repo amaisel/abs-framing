@@ -9,7 +9,7 @@ Early-season reporting found elite framers' value down about 20%. That number co
 ## Questions
 
 1. **How much of an elite framer's value survived ABS?** A difference-in-differences on year-over-year framing persistence. Four pre-ABS season pairs (2021→22 to 2024→25) set the normal rate of regression, and 2025→26 is the treated pair. The drop is split into regression to the mean, umpires' first calls changing, and strikes challenged away.
-2. **Are teams challenging at the right moments?** A dynamic-programming model values a held challenge by inning and challenges left. The model gives a breakeven of dV / (dV + runs at stake), the same form as Baseball Savant's rule of thumb, but with dV estimated instead of fixed at 0.2 runs. Each team's decisions are scored against it, splitting runs left on the table into bad challenges and missed ones.
+2. **Are teams challenging at the right moments?** A dynamic-programming model values a held challenge by inning and challenges left. The model gives a breakeven of dV / (dV + runs at stake), the same form as Baseball Savant's rule of thumb, but with dV estimated instead of fixed at 0.2 runs. Every 2026 game is replayed under that rule, tracking challenges as they are won and lost, and compared with what teams actually did, by side and inning. (The planned split into bad and missed challenges isn't well defined once the replay is path-dependent; see the plan's change log.)
 
 ## Method in brief
 
@@ -56,4 +56,4 @@ src/absframing/
 docs/analysis-plan.md
 ```
 
-Data: [Baseball Savant](https://baseballsavant.mlb.com) Statcast, via [pybaseball](https://github.com/jldbc/pybaseball). Not affiliated with MLB.
+Data: [Baseball Savant](https://baseballsavant.mlb.com) Statcast, via [pybaseball](https://github.com/jldbc/pybaseball), and Savant's game feed. Data © MLB Advanced Media; raw data is not redistributed here, only derived tables. Not affiliated with MLB.

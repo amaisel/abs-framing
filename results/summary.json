@@ -191,6 +191,7 @@
     "gap_field_rate": -0.10470569897086683,
     "gap_vs_field_rate": -0.2973820655052165,
     "gap_vs_field_runs_per_season": -1.8049307083773611,
+    "gap_vs_field_share": 0.2277720305058348,
     "n_top": 5,
     "rate_prev": 2.336684161120948,
     "rate_predicted": 1.305612742902595,
@@ -215,6 +216,7 @@
     "gap_field_rate": -1.2452577551212056,
     "gap_vs_field_rate": -0.4100259777094286,
     "gap_vs_field_runs_per_season": -2.4886116691096056,
+    "gap_vs_field_share": 0.3140486947131601,
     "n_top": 5,
     "rate_prev": 2.336684161120948,
     "rate_predicted": 1.305612742902595,
@@ -224,6 +226,53 @@
     "gap_wins_per_season": -1.0046579088042251,
     "share_of_predicted_lost": 1.2678213672690282
   },
+  "elite_placebo": [
+    {
+      "placebo_year": 2023,
+      "n_top": 5,
+      "gap_vs_field_runs_per_season": -0.579925895843986,
+      "gap_vs_field_share": 0.07851854926829195
+    },
+    {
+      "placebo_year": 2024,
+      "n_top": 6,
+      "gap_vs_field_runs_per_season": -2.564073648984039,
+      "gap_vs_field_share": 0.3424361008273197
+    },
+    {
+      "placebo_year": 2025,
+      "n_top": 5,
+      "gap_vs_field_runs_per_season": 1.0333821110701495,
+      "gap_vs_field_share": -0.14398337579068907
+    }
+  ],
+  "decomposition": [
+    {
+      "component": "field first-call shift",
+      "runs_per_1000_called": -0.10470569897086683,
+      "runs_per_season": -0.6355007693337791
+    },
+    {
+      "component": "regression to the mean",
+      "runs_per_1000_called": -1.0310714182183531,
+      "runs_per_season": -6.257984865734472
+    },
+    {
+      "component": "first-call change vs field",
+      "runs_per_1000_called": -0.2973820655052165,
+      "runs_per_season": -1.8049307083773611
+    },
+    {
+      "component": "challenged away vs field",
+      "runs_per_1000_called": -0.1126439122042121,
+      "runs_per_season": -0.6836809607322449
+    },
+    {
+      "component": "league-wide loss to batter challenges",
+      "runs_per_1000_called": -1.1405520561503388,
+      "runs_per_season": -6.922466649598866
+    }
+  ],
   "sensitivity_sigma": [
     {
       "sigma_scale": 0.75,
@@ -258,6 +307,7 @@
       "left_vs_observed": 149.17606621227128
     }
   ],
+  "team_runs_left_sd_mean": 2.574891874814353,
   "perception": [
     {
       "side": "defense",

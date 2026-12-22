@@ -26,7 +26,9 @@ import pandas as pd
 from absframing.prep import CHALLENGE_COLUMNS, validate_challenges
 
 URL = "https://baseballsavant.mlb.com/gf?game_pk={}"
-HEADERS = {"User-Agent": "Mozilla/5.0 (absframing research script)"}
+# Savant refuses urllib's default User-Agent; identify the project instead.
+HEADERS = {"User-Agent": "absframing/0.1 (research; +https://github.com/amaisel/abs-framing)"}
+PAUSE_S = 0.5  # per request, per worker: keep the load on Savant light
 ROLE = {"batter": "batter", "catcher": "catcher", "pitcher": "pitcher"}
 
 
@@ -73,6 +75,7 @@ def fetch_game(game_pk: int, cache: Path) -> list[dict]:
                 feed = json.load(r)
             rows = challenged_pitches(feed)
             path.write_text(json.dumps(rows))
+            time.sleep(PAUSE_S)
             return rows
         except Exception:  # network hiccups; back off and retry
             time.sleep(2 ** attempt)
@@ -82,7 +85,7 @@ def fetch_game(game_pk: int, cache: Path) -> list[dict]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", default="data")
-    ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--workers", type=int, default=2)
     args = ap.parse_args()
     data = Path(args.data_dir)
     cache = data / "gf_cache"

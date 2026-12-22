@@ -127,6 +127,7 @@ def elite_gap(pairs: pd.DataFrame, top_share: float = 0.10) -> dict:
         "gap_field_rate": field_gap,
         "gap_vs_field_rate": rel,
         "gap_vs_field_runs_per_season": rel * per_season_called / 1000.0,
+        "gap_vs_field_share": -rel / predicted.mean(),  # share of the predicted edge lost vs the field
         "n_top": len(top),
         "rate_prev": top["x"].mean(),
         "rate_predicted": predicted.mean(),
@@ -157,3 +158,37 @@ def selection_check(cs: pd.DataFrame, post_year: int, share: float = 0.10) -> pd
                 "share_called_next": n_next.sum() / total_next,
             })
     return pd.DataFrame(rows)
+
+
+def elite_placebo(cs: pd.DataFrame, first_post: int, last_post: int,
+                  outcome: str = "frame_init_rate") -> pd.DataFrame:
+    """The elite-gap calculation run on pre-ABS seasons, each treated in turn as
+    if it were the ABS season (only earlier seasons used as the "pre" period).
+    Shows how big the gap gets with no ABS at all."""
+    rows = []
+    for year in range(first_post, last_post + 1):
+        sub = cs[cs["game_year"] <= year]
+        pairs = build_pairs(sub, year, outcome)
+        if pairs["post"].eq(0).sum() < 10:
+            continue
+        g = elite_gap(pairs)
+        rows.append({"placebo_year": year, **g})
+    return pd.DataFrame(rows)
+
+
+def decomposition(gap_init: dict, gap_net: dict, n_called: float) -> pd.DataFrame:
+    """Split the 2025 top framers' change into regression to the mean, the
+    first-call change (vs the field) and what batters' challenges took (vs the field).
+
+    The rows other than regression to the mean add up to the pre-registered raw
+    net gap (actual net rate minus the no-ABS prediction)."""
+    parts = [
+        ("field first-call shift", gap_init["gap_field_rate"]),
+        ("regression to the mean", gap_init["rate_predicted"] - gap_init["rate_prev"]),
+        ("first-call change vs field", gap_init["gap_vs_field_rate"]),
+        ("challenged away vs field", gap_net["gap_vs_field_rate"] - gap_init["gap_vs_field_rate"]),
+        ("league-wide loss to batter challenges", gap_net["gap_field_rate"] - gap_init["gap_field_rate"]),
+    ]
+    df = pd.DataFrame(parts, columns=["component", "runs_per_1000_called"])
+    df["runs_per_season"] = df["runs_per_1000_called"] * n_called / 1000.0
+    return df

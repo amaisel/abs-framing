@@ -319,6 +319,7 @@ def simulate_policies(
         "team": np.where(team_idx == 0, post["home_team"], post["away_team"]),
         "side": side_name,
         "stage": stage,
+        "game_pk": games,
     })
     out = []
     for k in gained:
@@ -347,3 +348,21 @@ def compare_policies(sim: pd.DataFrame, by: list[str]) -> pd.DataFrame:
     g.columns = [f"{a}_{b}" for a, b in g.columns]
     g["runs_left"] = g["runs_optimal"] - g["runs_actual"]
     return g.reset_index()
+
+
+def team_intervals(sim: pd.DataFrame, n_boot: int = 1000, seed: int = 0) -> pd.DataFrame:
+    """Game-bootstrap interval for each team's runs left (optimal minus actual).
+
+    Resamples a team's games with replacement. It captures which pitches and
+    outcomes a team happened to get, not uncertainty in the model itself.
+    """
+    rng = np.random.default_rng(seed)
+    g = sim.groupby(["team", "game_pk", "policy"])["runs"].sum().unstack("policy")
+    g["left"] = g["optimal"] - g["actual"]
+    rows = []
+    for team, t in g.groupby(level="team"):
+        x = t["left"].to_numpy()
+        boot = x[rng.integers(0, len(x), (n_boot, len(x)))].sum(axis=1)
+        rows.append({"team": team, "runs_left": x.sum(), "lo90": np.percentile(boot, 5),
+                     "hi90": np.percentile(boot, 95), "sd": boot.std()})
+    return pd.DataFrame(rows)
