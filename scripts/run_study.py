@@ -165,6 +165,23 @@ def main():
         if tag == "net":
             fig_slopes(slopes, out / "fig_persistence.png")
 
+    # Elite gap: bootstrap intervals, sensitivity to the cutoff, and the version
+    # that credits the catcher's own side for the calls it won back.
+    summary["elite_gap_withdef"] = persistence.elite_gap(
+        persistence.build_pairs(cs, ABS_YEAR, "frame_withdef_rate"), cs=cs)
+    boots = [persistence.elite_bootstrap(cs, ABS_YEAR, o, n_boot=args.boot, seed=args.seed)
+             for o in ("frame_init_rate", "frame_net_rate", "frame_withdef_rate")]
+    pd.DataFrame(boots).to_csv(out / "elite_bootstrap.csv", index=False)
+    summary["elite_bootstrap"] = boots
+    cut_rows = []
+    for share in (0.10, 0.15, 0.20, 0.25, 0.30):
+        for o in ("frame_init_rate", "frame_net_rate"):
+            g = persistence.elite_gap(persistence.build_pairs(cs, ABS_YEAR, o), top_share=share, cs=cs)
+            cut_rows.append({"top_share": share, "outcome": o, "n_top": g["n_top"],
+                             "gap_vs_field_runs_per_season": g["gap_vs_field_runs_per_season"],
+                             "gap_vs_field_share": g["gap_vs_field_share"]})
+    pd.DataFrame(cut_rows).to_csv(out / "elite_by_cutoff.csv", index=False)
+
     # Pre-ABS placebo for the elite gap, and the three-way decomposition.
     placebo = persistence.elite_placebo(cs, 2023, ABS_YEAR - 1)
     placebo.to_csv(out / "elite_placebo.csv", index=False)
@@ -182,6 +199,12 @@ def main():
 
     post = df[df["game_year"] == ABS_YEAR]
     if post["challenged"].any():
+        ok = challenges.challengeable(post)
+        summary["excluded_from_challenges"] = {
+            "pitches": int((~ok).sum()), "challenged_among_them": int(post.loc[~ok, "challenged"].sum()),
+            "no_abs_games": int(post["game_pk"].isin(challenges.NO_ABS_GAMES_2026).groupby(post["game_pk"]).any().sum()),
+        }
+        post = post[ok]
         post = challenges.add_challenge_state(post)
         opp = challenges.opportunities(post)
         # Two passes: a first fit gives dV; the stakes it implies then enter the
@@ -218,6 +241,14 @@ def main():
                          "runs_optimal": r["optimal"], "left_vs_actual": r["optimal"] - r["actual"],
                          "left_vs_observed": r["optimal"] - r["observed"]})
         pd.DataFrame(sens).to_csv(out / "sensitivity_sigma.csv", index=False)
+        # Robustness: players sometimes don't consider a challenge at all.
+        pa_att = challenges.fit_perception_attention(opp)
+        pa_att.to_csv(out / "perception_attention.csv", index=False)
+        o3 = challenges.add_belief(opp, pa_att)
+        o3["lam"] = o3["side"].map(pa_att.set_index("side")["lam"])
+        dv3 = challenges.hold_value(o3, team_games, arrivals=arrivals)
+        s3 = challenges.simulate_policies(post, pa_att, dv3, opp, n_sims=args.sims, seed=args.seed)
+        challenges.compare_policies(s3, ["side"]).to_csv(out / "challenges_by_side_attention.csv", index=False)
         summary["sensitivity_sigma"] = sens
         fig_breakeven(dv, out / "fig_breakeven.png")
         ti = challenges.team_intervals(sim, seed=args.seed)
