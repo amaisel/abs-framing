@@ -116,3 +116,18 @@ def test_hold_value_falls_late_in_game(pipeline):
     ev = challenges.evaluate(opp, dv)
     s = challenges.summarize(ev, ["side"])
     assert np.allclose(s["runs_left"], s["lost_bad"] + s["lost_missed"])
+    sim = challenges.simulate_policies(post, perc, dv, opp, n_sims=5)
+    cmp = challenges.compare_policies(sim, ["side"])
+    # Two lost challenges per team per game at most (plus extra-inning refills).
+    games = post["game_pk"].nunique()
+    lost = cmp["challenges_optimal"] - cmp["overturns_optimal"]
+    assert lost.sum() <= 2 * 2 * games * 1.05
+    assert (cmp["runs_optimal"] >= 0).all()
+
+
+def test_posterior_is_monotone_and_centered():
+    m = np.random.default_rng(1).normal(0, 4, 20000)
+    q = challenges.posterior_curve(m, sigma=2.0)
+    assert np.all(np.diff(q) >= 0)
+    assert abs(np.interp(0.0, challenges.GRID, q) - 0.5) < 0.05
+    assert np.interp(6.0, challenges.GRID, q) > 0.95

@@ -1,0 +1,6 @@
+component,runs_per_1000_called,runs_per_season
+field first-call shift,-0.10470569897086683,-0.6655094226588296
+regression to the mean,-0.8704104185343318,-5.532328620204213
+first-call change vs field,-0.3392341456352918,-2.1561722296579147
+challenged away vs field,-0.10840192261961051,-0.6890026201702444
+league-wide loss to batter challenges,-1.1405520561503388,-7.249348868891554

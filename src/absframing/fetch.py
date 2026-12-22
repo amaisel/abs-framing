@@ -55,8 +55,37 @@ def fetch_season(year: int, data_dir: Path, overwrite: bool = False) -> Path:
     return out
 
 
-def load_seasons(data_dir: Path, years) -> pd.DataFrame:
-    return pd.concat([pd.read_parquet(data_dir / f"statcast_{y}.parquet") for y in years], ignore_index=True)
+def _plain_dtypes(df: pd.DataFrame) -> pd.DataFrame:
+    """pybaseball returns pandas nullable dtypes (Int64, Float64, string).
+
+    Their ``pd.NA`` breaks plain-Python comparisons downstream, so convert to
+    NumPy dtypes: float64 for numbers (NaN for missing), object for text.
+    """
+    for col in df.columns:
+        dt = df[col].dtype
+        if pd.api.types.is_numeric_dtype(dt) and pd.api.types.is_extension_array_dtype(dt):
+            df[col] = df[col].astype("float64")
+        elif pd.api.types.is_string_dtype(dt):
+            df[col] = df[col].astype(object).where(df[col].notna(), None)
+    for col in ("game_pk", "game_year", "at_bat_number", "pitch_number"):
+        if col in df.columns:
+            df[col] = df[col].astype("int64")
+    return df
+
+
+def load_seasons(data_dir: Path, years, called_only: bool = True) -> pd.DataFrame:
+    """Load the cached seasons. With ``called_only`` (the default), keep only the
+    rows ``prep.called_pitches`` uses, regular-season balls and called strikes,
+    season by season before concatenating, so six seasons fit in less memory."""
+    from .prep import CALLED
+
+    parts = []
+    for y in years:
+        d = _plain_dtypes(pd.read_parquet(data_dir / f"statcast_{y}.parquet"))
+        if called_only:
+            d = d.loc[d["game_type"].eq("R") & d["description"].isin(CALLED)]
+        parts.append(d)
+    return pd.concat(parts, ignore_index=True)
 
 
 def load_challenges(path: Path) -> pd.DataFrame:
