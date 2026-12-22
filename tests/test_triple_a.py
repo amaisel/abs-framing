@@ -62,6 +62,7 @@ def test_team_games_counts_plate_appearances_walks_and_pitches():
         "events": [None, None, "walk", "caught_stealing_2b", "strikeout", None, "single"],
         "fielder_2": [9, 9, 9, 9, 8, 7, 7],
         "post_home_score": 3, "post_away_score": 1,
+        "outs_when_up": [0, 0, 0, 0, 1, 0, 0],
     })
     tg = aaa.team_games(raw).set_index("offense_team")
     a, h = tg.loc["A"], tg.loc["H"]
@@ -69,6 +70,8 @@ def test_team_games_counts_plate_appearances_walks_and_pitches():
     assert a["runs"] == 1 and h["runs"] == 3
     assert a["catcher"] == 9 and a["catcher_share"] == pytest.approx(0.8)
     assert h["pitches_per_pa"] == 2
+    # Away's half is not the last one: 3 outs. Home's half ends the game: 0 outs before, single adds none.
+    assert a["outs"] == 3 and h["outs"] == 0
 
 
 def test_holm_matches_hand_calculation():
@@ -133,3 +136,20 @@ def test_leave_one_out_excludes_own_game():
     fr = aaa.framing_leave_one_out(called, ump, shrink_k=0.0).set_index("game_pk")
     assert fr.loc[1, "framing_loo"] == pytest.approx(-0.5)  # only game 2 counts
     assert fr.loc[2, "framing_loo"] == pytest.approx(0.5)
+
+
+def test_split_start_check_survives_a_blurry_robot():
+    # Robot calls seen through a noisy zone overlap with umpire calls.
+    raw = simulate_aaa(weeks=16, n_teams=8, robot_noise_in=0.8, seed=5)
+    g = aaa.assign_series(aaa.game_table(raw)).merge(aaa.zone_agreement(raw), on="game_pk")
+    g = aaa.label_periods(g)
+    thr, gap = aaa.separating_threshold(g)
+    early = g[(g["season"] == 2024) & g["split"] & g["early"]]["agree_close"].median()
+    late = g[(g["season"] == 2024) & g["split"] & ~g["early"]]["agree_close"].median()
+    assert late < thr < early
+    starts = aaa.detect_split_start_2023(g, thr, min_gap=gap / 2)
+    first_home = g[g["season"] == 2023].groupby("home_team")["series_start"].min()
+    # Every park is found, within six weeks of its first home series (it is a check, not the start date used).
+    assert set(starts) == set(first_home.index)
+    for home, d in starts.items():
+        assert (d - first_home[home]).days <= 42

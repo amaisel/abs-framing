@@ -1,0 +1,64 @@
+{
+  "note": "Question 1: spreads and levels from 2025 only. Question 2: standard errors from the full design with the estimate discarded. No early-versus-late difference or effect estimate is written out.",
+  "n_series_split": 505,
+  "n_series_challenge": 537,
+  "n_team_games_analysis": 12920,
+  "q1": {
+    "bb_rate": {
+      "label": "walks per plate appearance",
+      "level_2025": 0.10831922470663786,
+      "sd_series_contrast_2025": 0.03090725182774456,
+      "n_series_2025": 345,
+      "se_analytic": 0.00191584962493753,
+      "se_pseudo_design_rescaled": 0.0018509900541967149,
+      "mde": 0.005367415571480611,
+      "mde_pct_of_level": 4.9551827812811995
+    },
+    "k_rate": {
+      "label": "strikeouts per plate appearance",
+      "level_2025": 0.2265339482748555,
+      "sd_series_contrast_2025": 0.042244217240429524,
+      "n_series_2025": 345,
+      "se_analytic": 0.002618594762385334,
+      "se_pseudo_design_rescaled": 0.0025889627465928012,
+      "mde": 0.007336215807377316,
+      "mde_pct_of_level": 3.23846198913914
+    },
+    "runs_per27": {
+      "label": "runs per 27 outs",
+      "level_2025": 5.441896551724138,
+      "sd_series_contrast_2025": 2.023334053141618,
+      "n_series_2025": 345,
+      "se_analytic": 0.12542052617421534,
+      "se_pseudo_design_rescaled": 0.1200392025736301,
+      "mde": 0.35137626482178913,
+      "mde_pct_of_level": 6.456871450642769
+    },
+    "pitches_per_pa": {
+      "label": "pitches per plate appearance",
+      "level_2025": 3.906235039990659,
+      "sd_series_contrast_2025": 0.18614049920860573,
+      "n_series_2025": 345,
+      "se_analytic": 0.011538302000515192,
+      "se_pseudo_design_rescaled": 0.011223808184890572,
+      "mde": 0.032325533810113355,
+      "mde_pct_of_level": 0.8275368348083493
+    }
+  },
+  "q2": {
+    "shrink_k": 629.243772143631,
+    "n_team_games": 12333,
+    "n_catchers": 215,
+    "note": "SE of the change in a 1-SD framer's effect on robot days; full design, estimate discarded.",
+    "bb_rate": {
+      "label": "walks per plate appearance",
+      "se": 0.002028265203346777,
+      "mde_per_sd_framing": 0.00568235736971828
+    },
+    "runs_per27": {
+      "label": "runs per 27 outs",
+      "se": 0.12826781010180913,
+      "mde_per_sd_framing": 0.35935317276407697
+    }
+  }
+}

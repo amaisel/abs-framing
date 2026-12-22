@@ -30,19 +30,31 @@ SPLIT_END_2024 = dt.date(2024, 6, 24)
 NON_PA_PREFIXES = (
     "caught_stealing", "pickoff", "stolen_base", "wild_pitch", "passed_ball",
     "balk", "other_advance", "other_out", "runner_", "game_advisory", "ejection",
-    "defensive_indiff", "truncated_pa",
+    "defensive_indiff", "truncated_pa", "intent_walk",
 )
-WALK_EVENTS = {"walk"}  # intentional walks are left out: no pitch decides them
+# Outs recorded on the play that ends a game's last half-inning.
+EVENT_OUTS = {
+    "field_out": 1, "strikeout": 1, "force_out": 1, "fielders_choice_out": 1, "sac_fly": 1,
+    "sac_bunt": 1, "other_out": 1, "grounded_into_double_play": 2, "double_play": 2,
+    "strikeout_double_play": 2, "sac_fly_double_play": 2, "sac_bunt_double_play": 2,
+    "triple_play": 3, "caught_stealing_2b": 1, "caught_stealing_3b": 1, "caught_stealing_home": 1,
+    "pickoff_1b": 1, "pickoff_2b": 1, "pickoff_3b": 1, "pickoff_caught_stealing_2b": 1,
+    "pickoff_caught_stealing_3b": 1, "pickoff_caught_stealing_home": 1,
+}
+WALK_EVENTS = {"walk"}  # intentional walks are left out entirely: no pitch decides them
 STRIKEOUT_EVENTS = {"strikeout", "strikeout_double_play"}
 HBP_EVENTS = {"hit_by_pitch"}
 
-OUTCOMES = ["bb_rate", "k_rate", "runs", "pitches_per_pa"]
+OUTCOMES = ["bb_rate", "k_rate", "runs_per27", "pitches_per_pa"]
+PRIMARY = "bb_rate"
 OUTCOME_LABEL = {
     "bb_rate": "walks per plate appearance",
     "k_rate": "strikeouts per plate appearance",
-    "runs": "runs per team-game",
+    "runs_per27": "runs per 27 outs",
     "pitches_per_pa": "pitches per plate appearance",
 }
+# Each outcome is a ratio; it is weighted by its denominator.
+OUTCOME_WEIGHT = {"bb_rate": "pa", "k_rate": "pa", "runs_per27": "outs", "pitches_per_pa": "pa"}
 
 
 # ---------------------------------------------------------------- games
@@ -86,6 +98,7 @@ def assign_series(games: pd.DataFrame) -> pd.DataFrame:
     g["series_id"] = np.cumsum(new).astype(int)
     g["series_pos"] = g.groupby("series_id").cumcount() + 1
     g["series_len"] = g.groupby("series_id")["game_pk"].transform("size")
+    g["series_start"] = pd.to_datetime(g.groupby("series_id")["game_date"].transform("min")).dt.date
     # Standard: six games on six straight days, Tuesday to Sunday, no doubleheader.
     first = dates.groupby(g["series_id"]).transform("min")
     span = (dates.groupby(g["series_id"]).transform("max") - first).dt.days
@@ -93,8 +106,10 @@ def assign_series(games: pd.DataFrame) -> pd.DataFrame:
         g["series_len"].eq(6) & span.eq(5) & first.dt.day_of_week.eq(1)
         & ~g.groupby("series_id")["doubleheader"].transform("any")
     )
-    g["early"] = g["series_pos"] <= 3
-    g["weekday_early"] = dates.dt.day_of_week.isin([1, 2, 3])  # Tue-Thu
+    # Who was scheduled to call the game. Called-pitch checks (outcome-blind)
+    # fit the weekday rule best: the robot called Tuesday-Thursday games.
+    g["early"] = dates.dt.day_of_week.isin([1, 2, 3])  # Tue-Thu: robot in split weeks
+    g["early_pos"] = g["series_pos"] <= 3  # games 1-3 of the series: robustness
     return g.sort_values("game_pk").reset_index(drop=True)
 
 
@@ -122,16 +137,18 @@ def label_periods(games: pd.DataFrame, split_start_2023: dict | None = None,
                   default_start_2023: dt.date | None = None) -> pd.DataFrame:
     """Add ``period``: "split" (robot early, umpire late), "challenge" or "excluded".
 
-    2024 is split through June 24 and challenge-only after. 2025 is
-    challenge-only. For 2023, ``split_start_2023`` maps a home team to the
-    first date its park used the split format (set from called-pitch agreement
-    only, before outcomes are opened); earlier 2023 games are excluded, and
+    Periods go by the date each series started, so no series is cut in two.
+    2024 series starting on or before June 24 are split, later ones
+    challenge-only. 2025 is challenge-only. For 2023, ``split_start_2023``
+    maps a home team to the first date its park used the split format (from
+    the league's documented start); series starting earlier are excluded, and
     teams not in the map use ``default_start_2023``.
     """
     g = games.copy()
     split_start_2023 = split_start_2023 or {}
+    starts = g["series_start"] if "series_start" in g else g["game_date"]
     period = []
-    for season, home, date in zip(g["season"], g["home_team"], g["game_date"]):
+    for season, home, date in zip(g["season"], g["home_team"], starts):
         if season == 2023:
             start = split_start_2023.get(home, default_start_2023)
             period.append("split" if start is not None and date >= start else "excluded")
@@ -154,8 +171,8 @@ def team_games(raw: pd.DataFrame) -> pd.DataFrame:
     Also names the fielding side's main catcher (the one behind the plate for
     the most pitches) and the share of pitches he caught.
     """
-    cols = ["game_pk", "home_team", "away_team", "inning_topbot", "at_bat_number", "events",
-            "fielder_2", "post_home_score", "post_away_score"]
+    cols = ["game_pk", "home_team", "away_team", "inning", "inning_topbot", "at_bat_number",
+            "pitch_number", "events", "outs_when_up", "fielder_2", "post_home_score", "post_away_score"]
     r = raw[cols].copy()
     for c in ("home_team", "away_team", "inning_topbot"):
         r[c] = r[c].astype(object)
@@ -184,7 +201,18 @@ def team_games(raw: pd.DataFrame) -> pd.DataFrame:
     tot = catch.groupby(key)["n"].transform("sum")
     catch["catcher_share"] = catch["n"] / tot
     catch = catch.drop_duplicates(key).set_index(key)[["fielder_2", "catcher_share"]]
-    tg = side.join(agg).join(catch).reset_index()
+    # Outs: three per half-inning, except the game's last half-inning, which
+    # gets the outs before its last play plus the outs on that play.
+    halves = r.sort_values(["game_pk", "inning", "at_bat_number", "pitch_number"])
+    halves = halves.assign(_bot=halves["off_home"].astype(int))
+    last_row = halves.groupby(["game_pk", "inning", "_bot"]).tail(1)
+    order = last_row["inning"] * 2 + last_row["_bot"]
+    final = order.eq(order.groupby(last_row["game_pk"]).transform("max"))
+    last_outs = (last_row["outs_when_up"].fillna(0)
+                 + last_row["events"].map(EVENT_OUTS).fillna(0)).clip(upper=3)
+    last_row = last_row.assign(outs=np.where(final, last_outs, 3))
+    outs = last_row.groupby(key)["outs"].sum().rename("outs")
+    tg = side.join(agg).join(catch).join(outs).reset_index()
     tg[["pa", "bb", "k", "hbp", "pa_pitches"]] = tg[["pa", "bb", "k", "hbp", "pa_pitches"]].fillna(0)
     tg["runs"] = np.where(tg["off_home"], tg["runs_home"], tg["runs_away"])
     tg = tg.drop(columns=["runs_home", "runs_away"])
@@ -192,6 +220,7 @@ def team_games(raw: pd.DataFrame) -> pd.DataFrame:
         tg["bb_rate"] = tg["bb"] / tg["pa"]
         tg["k_rate"] = tg["k"] / tg["pa"]
         tg["pitches_per_pa"] = tg["pa_pitches"] / tg["pa"]
+        tg["runs_per27"] = np.where(tg["outs"] > 0, 27.0 * tg["runs"] / tg["outs"], np.nan)
     tg = tg.rename(columns={"fielder_2": "catcher"})
     return tg[tg["pa"] > 0].reset_index(drop=True)
 
@@ -199,8 +228,8 @@ def team_games(raw: pd.DataFrame) -> pd.DataFrame:
 def analysis_frame(tg: pd.DataFrame, games: pd.DataFrame) -> pd.DataFrame:
     """Team-games joined to their game's series position and period."""
     cols = ["game_pk", "game_date", "season", "home_team", "away_team", "doubleheader",
-            "series_id", "series_pos", "series_len", "standard_series", "early",
-            "weekday_early", "period", "split"]
+            "series_id", "series_start", "series_pos", "series_len", "standard_series", "early",
+            "early_pos", "period", "split"]
     df = tg.merge(games[cols], on="game_pk", how="inner", validate="many_to_one")
     df = df[df["period"].ne("excluded")].copy()
     df["early_split"] = (df["early"] & df["split"]).astype(int)
@@ -218,8 +247,21 @@ def _fe_matrix(df: pd.DataFrame, fe: list[str]) -> pd.DataFrame:
     return pd.concat(parts, axis=1) if parts else pd.DataFrame(index=df.index)
 
 
-def wls_cluster(y, X: pd.DataFrame, w, clusters) -> tuple[pd.Series, pd.Series]:
-    """Weighted least squares with a cluster-robust (CR1) covariance."""
+def _cr1_meat(Xw: np.ndarray, u: np.ndarray, clusters, n: int, k: int) -> np.ndarray:
+    codes, _ = pd.factorize(pd.Series(np.asarray(clusters)))
+    G = codes.max() + 1
+    scores = np.zeros((G, Xw.shape[1]))
+    np.add.at(scores, codes, Xw * u[:, None])
+    adj = G / (G - 1) * (n - 1) / max(n - k, 1)
+    return adj * (scores.T @ scores)
+
+
+def wls_cluster(y, X: pd.DataFrame, w, clusters, clusters2=None) -> tuple[pd.Series, pd.Series]:
+    """Weighted least squares with a cluster-robust (CR1) covariance.
+
+    With ``clusters2``, two-way clustering (Cameron, Gelbach and Miller):
+    V = V1 + V2 - V12, where V12 clusters on the intersection.
+    """
     y = np.asarray(y, float)
     w = np.asarray(w, float)
     Xa = X.to_numpy(float)
@@ -228,20 +270,19 @@ def wls_cluster(y, X: pd.DataFrame, w, clusters) -> tuple[pd.Series, pd.Series]:
     XtX_inv = np.linalg.pinv(Xw.T @ Xw)
     beta = XtX_inv @ (Xw.T @ yw)
     u = yw - Xw @ beta
-    codes, _ = pd.factorize(pd.Series(clusters))
-    G = codes.max() + 1
-    scores = np.zeros((G, Xa.shape[1]))
-    np.add.at(scores, codes, Xw * u[:, None])
-    n, k = Xa.shape
-    adj = G / (G - 1) * (n - 1) / max(n - k, 1)
-    V = adj * XtX_inv @ (scores.T @ scores) @ XtX_inv
+    n, k = Xa.shape[0], int(np.linalg.matrix_rank(Xw))
+    meat = _cr1_meat(Xw, u, clusters, n, k)
+    if clusters2 is not None:
+        both = pd.Series(np.asarray(clusters)).astype(str) + "|" + pd.Series(np.asarray(clusters2)).astype(str)
+        meat = meat + _cr1_meat(Xw, u, clusters2, n, k) - _cr1_meat(Xw, u, both, n, k)
+    V = XtX_inv @ meat @ XtX_inv
     se = np.sqrt(np.clip(np.diag(V), 0, None))
     return pd.Series(beta, index=X.columns), pd.Series(se, index=X.columns)
 
 
 def did_design(df: pd.DataFrame, early_col: str = "early",
                fe: tuple[str, ...] = ("block", "venue_season", "month"),
-               early_by_season: bool = False) -> pd.DataFrame:
+               early_by_season: bool = False, early_by_month: bool = False) -> pd.DataFrame:
     """Design matrix for the early x split difference in differences.
 
     ``early`` is the gap every season shares (scheduling); ``early_split`` is
@@ -253,6 +294,9 @@ def did_design(df: pd.DataFrame, early_col: str = "early",
     if early_by_season:
         for s in sorted(df["season"].unique()):
             X[f"early_{s}"] = early * df["season"].eq(s)
+    elif early_by_month:
+        for m in sorted(df["month"].unique()):
+            X[f"early_m{m}"] = early * df["month"].eq(m)
     else:
         X["early"] = early
     X["early_split"] = early * df["split"].astype(float)
@@ -260,8 +304,9 @@ def did_design(df: pd.DataFrame, early_col: str = "early",
 
 
 def outcome_weights(df: pd.DataFrame, outcome: str) -> np.ndarray:
-    """Rates are weighted by plate appearances; runs per team-game are not."""
-    return df["pa"].to_numpy(float) if outcome != "runs" else np.ones(len(df))
+    """Each ratio is weighted by its denominator (plate appearances or outs)."""
+    col = OUTCOME_WEIGHT.get(outcome)
+    return df[col].to_numpy(float) if col else np.ones(len(df))
 
 
 def estimate_did(df: pd.DataFrame, outcome: str, cluster: str = "series_key", **design_kw) -> dict:
@@ -440,19 +485,42 @@ def classify_robot(agree_close: pd.Series, threshold: float) -> pd.Series:
 
 
 def detect_split_start_2023(games: pd.DataFrame, threshold: float, min_gap: float = 0.10) -> dict:
-    """First date each 2023 home park shows the split pattern in its called pitches.
+    """Check only: first date each 2023 home park shows the split pattern.
 
-    A series shows the pattern when its early games' mean close-call agreement
-    is at least ``threshold`` and exceeds its late games' mean by ``min_gap``.
-    Uses called pitches only.
+    A home series shows the pattern when its early games' mean close-call
+    agreement is at least ``threshold`` and exceeds its late games' mean by
+    ``min_gap``. The start is the first of two such home series in a row.
+    Uses called pitches only. The analysis takes 2023 start dates from the
+    leagues' documented dates; this is compared against them.
     """
     g = games[(games["season"] == 2023)].dropna(subset=["agree_close"])
     s = g.groupby(["home_team", "series_id", "early"]).agg(
-        start=("game_date", "min"), agree=("agree_close", "mean")).unstack("early")
-    s = s.dropna()
-    ok = (s[("agree", True)] >= threshold) & (s[("agree", True)] - s[("agree", False)] >= min_gap)
-    first = s[ok][("start", True)].groupby(level="home_team").min()
-    return {k: v for k, v in first.items()}
+        start=("game_date", "min"), agree=("agree_close", "mean")).unstack("early").dropna()
+    t = pd.DataFrame({
+        "home_team": s.index.get_level_values("home_team"),
+        "start": s[("start", True)].to_numpy(),
+        "ok": ((s[("agree", True)] >= threshold)
+               & (s[("agree", True)] - s[("agree", False)] >= min_gap)).to_numpy(),
+    }).sort_values(["home_team", "start"])
+    out = {}
+    for home, x in t.groupby("home_team"):
+        f, st = x["ok"].to_numpy(), x["start"].to_numpy()
+        for i in range(len(f) - 1):
+            if f[i] and f[i + 1]:
+                out[home] = st[i]
+                break
+    return out
+
+
+def separating_threshold(games: pd.DataFrame) -> tuple[float, float]:
+    """Robot/umpire cut from 2024 split games, whose dates are documented.
+
+    Returns (threshold, gap): the midpoint and the difference of the median
+    close-call agreement in early versus late 2024 split games. Called pitches only.
+    """
+    g = games[(games["season"] == 2024) & games["period"].eq("split")].dropna(subset=["agree_close"])
+    hi, lo = g[g["early"]]["agree_close"].median(), g[~g["early"]]["agree_close"].median()
+    return float((hi + lo) / 2), float(hi - lo)
 
 
 def compliance_table(games: pd.DataFrame, threshold: float) -> pd.DataFrame:
@@ -495,7 +563,8 @@ def q2_design(d: pd.DataFrame, fe=("block", "venue_season", "month")) -> pd.Data
     return X
 
 
-def estimate_q2(d: pd.DataFrame, outcome: str, cluster: str = "catcher") -> dict:
+def estimate_q2(d: pd.DataFrame, outcome: str, cluster: str = "catcher",
+                cluster2: str | None = "series_key") -> dict:
     """Change in the framing slope when the robot calls the game (difference in differences).
 
     ``F_early_split`` is how much a 1-SD better framer's effect on the outcome
@@ -505,7 +574,8 @@ def estimate_q2(d: pd.DataFrame, outcome: str, cluster: str = "catcher") -> dict
     """
     dd = d.dropna(subset=[outcome])
     X = q2_design(dd)
-    b, se = wls_cluster(dd[outcome], X, outcome_weights(dd, outcome), dd[cluster].astype(str))
+    b, se = wls_cluster(dd[outcome], X, outcome_weights(dd, outcome), dd[cluster].astype(str),
+                        dd[cluster2].astype(str) if cluster2 else None)
     late_split = b["F"] + b["F_split"]
     return {"outcome": outcome, "estimate": float(b["F_early_split"]), "se": float(se["F_early_split"]),
             "umpire_day_slope": float(late_split), "n_team_games": int(len(dd)),

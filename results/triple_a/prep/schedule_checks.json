@@ -1,0 +1,34 @@
+{
+  "robot_threshold_agree_close": 0.8928571428571428,
+  "median_gap_2024_split_early_minus_late": 0.2142857142857143,
+  "games_by_season": {
+    "2023": 2224,
+    "2024": 2232,
+    "2025": 2232
+  },
+  "games_by_period": {
+    "2023_excluded": 228,
+    "2023_split": 1996,
+    "2024_challenge": 1116,
+    "2024_split": 1116,
+    "2025_challenge": 2232
+  },
+  "games_no_close_calls": 10,
+  "standard_series_share": 0.7132177033492823,
+  "position_vs_weekday_agree_share": 0.9297248803827751,
+  "challenge_games_robot_like_share": 0.05392450569203116,
+  "split_early_robot_like_share": 0.9912162162162163,
+  "split_late_robot_like_share": 0.07230392156862746,
+  "parks_2023_used": 30,
+  "parks_2023_total": 30,
+  "split_rule_fit_by_season": {
+    "2023": {
+      "weekday_tue_thu": 0.9569138276553106,
+      "series_games_1_3": 0.9318637274549099
+    },
+    "2024": {
+      "weekday_tue_thu": 0.9596774193548387,
+      "series_games_1_3": 0.9094982078853047
+    }
+  }
+}
