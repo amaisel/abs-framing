@@ -191,6 +191,9 @@ def main(argv=None) -> int:
     k_mom = aaa.shrink_constant(called, ump)
     fr = aaa.framing_leave_one_out(called, ump, k)
     d2 = aaa.q2_frame(df, fr)
+    sel, sel_gap = aaa.catcher_selection(d2, df)  # catcher identity and framing only, no outcomes
+    sel.to_csv(a.out / "q2_catcher_selection.csv", index=False)
+    power["q2_selection_gap_top_framer_share"] = sel_gap
     power["q2"] = {"shrink_k_split_half": k, "shrink_k_moments": k_mom, "n_team_games": int(len(d2)), "n_catchers": int(d2["catcher"].nunique()),
                    "note": "SE of the change in a 1-SD framer's effect on robot days; full design, estimate discarded."}
     for o in ("bb_rate", "runs_per27"):

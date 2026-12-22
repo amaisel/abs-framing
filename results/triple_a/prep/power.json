@@ -45,6 +45,7 @@
       "mde_pct_of_level": 0.8254884822212166
     }
   },
+  "q2_selection_gap_top_framer_share": -0.006986138388038882,
   "q2": {
     "shrink_k_split_half": 1672.9118346179812,
     "shrink_k_moments": 626.3751650076128,

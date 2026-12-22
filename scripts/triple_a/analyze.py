@@ -68,7 +68,7 @@ def main(argv=None) -> int:
     if a.synthetic_plan is None:
         commit = plan_commit(PLAN)
     else:
-        if not str(a.derived.resolve()).startswith("/tmp"):
+        if not (a.derived.resolve().is_relative_to(Path("/tmp")) and a.out.resolve().is_relative_to(Path("/tmp"))):
             raise SystemExit("--synthetic-plan is for synthetic data under /tmp only.")
         commit = "synthetic"
     plan_sha256 = hashlib.sha256(plan.read_bytes()).hexdigest()
@@ -128,20 +128,26 @@ def main(argv=None) -> int:
     fr = aaa.framing_leave_one_out(called, ump, k)
     d2 = aaa.q2_frame(df, fr)
     d2m = aaa.q2_frame(df, aaa.framing_leave_one_out(called, ump, k_mom))
+    # Headline version fixed at stage 1 from the catcher-choice gap (no outcomes).
+    sel_gap = float(json.loads((a.prep / "power.json").read_text())["q2_selection_gap_top_framer_share"])
+    team_headline = abs(sel_gap) > 0.05
+    main_game = "game's catcher, split-half shrinkage, clustered by catcher and series"
+    main_team = "team-season average framing, clustered by team-season and series"
+    headline = main_team if team_headline else main_game
     q2 = []
     for o in ("bb_rate", "k_rate", "runs_per27"):
-        q2.append(row(aaa.estimate_q2(d2, o), label=aaa.OUTCOME_LABEL[o], primary=(o == aaa.PRIMARY),
-                      version="main: game's catcher, split-half shrinkage, clustered by catcher and series"))
-        q2.append(row(aaa.estimate_q2(d2, o, cluster2=None), label=aaa.OUTCOME_LABEL[o], primary=False,
-                      version="clustered by catcher only"))
-        q2.append(row(aaa.estimate_q2(d2, o, f_col="F_team"), label=aaa.OUTCOME_LABEL[o], primary=False,
-                      version="team-season average framing (immune to catcher choice)"))
-        q2.append(row(aaa.estimate_q2(d2m, o), label=aaa.OUTCOME_LABEL[o], primary=False,
-                      version="moment-estimate shrinkage"))
-    adj2 = aaa.holm({r["outcome"]: r["p"] for r in q2
-                     if r["version"].startswith("main") and r["outcome"] != aaa.PRIMARY})
+        q2.append(row(aaa.estimate_q2(d2, o), label=aaa.OUTCOME_LABEL[o], version=main_game))
+        q2.append(row(aaa.estimate_q2(d2, o, cluster2=None), label=aaa.OUTCOME_LABEL[o],
+                      version="game's catcher, clustered by catcher only"))
+        q2.append(row(aaa.estimate_q2(d2, o, f_col="F_team", cluster="team_season"), label=aaa.OUTCOME_LABEL[o],
+                      version=main_team))
+        q2.append(row(aaa.estimate_q2(d2m, o), label=aaa.OUTCOME_LABEL[o], version="moment-estimate shrinkage"))
     for r in q2:
-        r["p_holm_secondary"] = adj2.get(r["outcome"], float("nan")) if r["version"].startswith("main") else float("nan")
+        r["headline"] = r["version"] == headline
+        r["primary"] = r["headline"] and r["outcome"] == aaa.PRIMARY
+    adj2 = aaa.holm({r["outcome"]: r["p"] for r in q2 if r["headline"] and r["outcome"] != aaa.PRIMARY})
+    for r in q2:
+        r["p_holm_secondary"] = adj2.get(r["outcome"], float("nan")) if r["headline"] else float("nan")
 
     # Mechanism: close called pitches, strike above expected, against framing.
     cp = called.merge(
@@ -157,27 +163,18 @@ def main(argv=None) -> int:
                    "umpire_day_slope_se": float(np.sqrt(V2.loc["F", "F"] + V2.loc["F_split", "F_split"]
                                                         + 2 * V2.loc["F", "F_split"])),
                    "n_games": int(cp["game_pk"].nunique()), "n_clusters": int(cp["fielder_2"].nunique())},
-                  label="called strikes above expected per close pitch (mechanism)", primary=False,
-                  version="main: game's catcher, split-half shrinkage, clustered by catcher and series"))
+                  label="called strikes above expected per close pitch (mechanism, descriptive check)",
+                  primary=False, headline=False, version=main_game))
     pd.DataFrame(q2).to_csv(a.out / "q2_framing.csv", index=False)
 
-    # Who caught: did teams start their better framer on umpire days? (descriptive)
-    cs = d2.groupby(["season", "defense_team", "catcher"])["framing_loo"].mean().reset_index()
-    best = cs.loc[cs.groupby(["season", "defense_team"])["framing_loo"].idxmax(), ["season", "defense_team", "catcher"]]
-    d2 = d2.merge(best.rename(columns={"catcher": "best_catcher"}), on=["season", "defense_team"], how="left")
-    d2["top_framer"] = d2["catcher"].eq(d2["best_catcher"])
-    q2_sel = d2.groupby(["period", "early"]).agg(team_games=("F", "size"), mean_F=("F", "mean"),
-                                                  top_framer_share=("top_framer", "mean")).reset_index()
-    all_tg = df.groupby(["period", "early"]).size().rename("all_team_games").reset_index()
-    q2_sel = q2_sel.merge(all_tg, on=["period", "early"])
-    q2_sel.to_csv(a.out / "q2_catcher_selection.csv", index=False)
-    t = q2_sel.set_index(["period", "early"])["top_framer_share"]
-    selection_gap = float((t[("split", False)] - t[("split", True)]) - (t[("challenge", False)] - t[("challenge", True)]))
+    # Who caught (descriptive; the headline was fixed at stage 1 from the same table)
+    sel, sel_gap_now = aaa.catcher_selection(d2, df)
+    sel.to_csv(a.out / "q2_catcher_selection.csv", index=False)
 
     summary = {
         "plan_commit": commit, "plan_sha256": plan_sha256,
-        "q2_selection_gap_top_framer_share": selection_gap,
-        "q2_headline": "team-season average framing" if abs(selection_gap) > 0.05 else "game's catcher",
+        "q2_selection_gap_top_framer_share": sel_gap_now,
+        "q2_headline": headline,
         "framing_shrink_k_moments": k_mom,
         "robot_threshold_agree_close": thr,
         "framing_shrink_k": k,

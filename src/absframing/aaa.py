@@ -578,7 +578,29 @@ def q2_frame(df: pd.DataFrame, framing: pd.DataFrame, min_share: float = 0.8,
     # catcher a team picks on a given day (the catcher-choice check).
     team = d.groupby(["season", "defense_team"])["framing_loo"].transform("mean")
     d["F_team"] = (team - team.groupby(d["season"]).transform("mean")) / team.groupby(d["season"]).transform("std")
+    d["team_season"] = d["defense_team"].astype(str) + "_" + d["season"].astype(str)
     return d.reset_index(drop=True)
+
+
+def catcher_selection(d2: pd.DataFrame, all_team_games: pd.DataFrame) -> tuple[pd.DataFrame, float]:
+    """Did teams start their better framer on umpire days? Uses no outcomes.
+
+    Best framer = the catcher with the highest mean framing on the team that
+    season. Selection gap = (late minus early best-framer share in split
+    weeks) minus (the same in challenge weeks).
+    """
+    cs = d2.groupby(["season", "defense_team", "catcher"])["framing_loo"].mean().reset_index()
+    best = cs.loc[cs.groupby(["season", "defense_team"])["framing_loo"].idxmax(),
+                  ["season", "defense_team", "catcher"]].rename(columns={"catcher": "best_catcher"})
+    d = d2.merge(best, on=["season", "defense_team"], how="left")
+    d["top_framer"] = d["catcher"].eq(d["best_catcher"])
+    t = d.groupby(["period", "early"]).agg(team_games=("F", "size"), mean_F=("F", "mean"),
+                                           top_framer_share=("top_framer", "mean")).reset_index()
+    n = all_team_games.groupby(["period", "early"]).size().rename("all_team_games").reset_index()
+    t = t.merge(n, on=["period", "early"])
+    x = t.set_index(["period", "early"])["top_framer_share"]
+    gap = float((x[("split", False)] - x[("split", True)]) - (x[("challenge", False)] - x[("challenge", True)]))
+    return t, gap
 
 
 def q2_design(d: pd.DataFrame, fe=("block", "venue_season", "month")) -> pd.DataFrame:
