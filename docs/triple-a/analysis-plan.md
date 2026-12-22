@@ -1,6 +1,6 @@
 # Analysis plan: robot umpire versus umpire with challenges, Triple-A 2023–2025
 
-**Status: draft for review, not final.** `scripts/triple_a/analyze.py` refuses to run until this line reads "Status: final".
+**Status: final.** Locked 2026-12-22 after three independent reviews, before any effect estimate was computed. `scripts/triple_a/analyze.py` records this file's commit and SHA-256 with its results.
 
 Written 2026-12-22 before any effect estimate was computed. Change log at the end.
 
