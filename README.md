@@ -33,7 +33,7 @@ One ABS season is too little to say how much framing lost. Details and caveats a
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                                   # 20 tests, about 20 seconds
+pytest -q                                   # 36 tests, about a minute
 python scripts/run_study.py --synthetic     # whole pipeline on simulated data with known effects
 ```
 
