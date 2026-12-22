@@ -34,7 +34,8 @@ def catcher_seasons(df: pd.DataFrame, min_called: int = MIN_CALLED) -> pd.DataFr
         frame_net=("frame_net", "sum"),
         challenge_def=("challenge_def", "sum"),
     ).reset_index()
-    for col in ("frame_init", "frame_net"):
+    g["frame_withdef"] = g["frame_net"] + g["challenge_def"]
+    for col in ("frame_init", "frame_net", "frame_withdef"):
         g[f"{col}_rate"] = 1000.0 * g[col] / g["n_called"]
     g["qualified"] = g["n_called"] >= min_called
     return g

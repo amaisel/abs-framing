@@ -32,6 +32,22 @@ import statsmodels.api as sm
 from scipy.stats import norm
 
 START_CHALLENGES = 2
+
+# 2026 regular-season games played without ABS (Savant's game feed has
+# hasAbs = false): Mexico City (Apr 25-26), Field of Dreams (Aug 13) and the
+# Little League Classic (Aug 23). No challenges were possible in them.
+NO_ABS_GAMES_2026 = {825093, 825094, 823669, 823745}
+TWO_WAY_PITCHERS = {660271}  # Ohtani: bats and pitches as a regular
+
+
+def challengeable(df: pd.DataFrame, min_pa: int = 50) -> pd.Series:
+    """Called pitches on which a challenge was allowed: an ABS game, and not a
+    position player pitching (the rules forbid challenges then). A position
+    player pitching is a pitcher with ``min_pa``+ plate appearances as a batter
+    that season, other than known two-way players."""
+    pa = df.drop_duplicates(["game_pk", "at_bat_number"]).groupby("batter").size()
+    hitters = set(pa[pa >= min_pa].index) - TWO_WAY_PITCHERS
+    return ~df["game_pk"].isin(NO_ABS_GAMES_2026) & ~df["pitcher"].isin(hitters)
 LAST_STAGE = 9
 
 
@@ -127,6 +143,38 @@ def fit_perception(opp: pd.DataFrame, window_in: float = 6.0) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def fit_perception_attention(opp: pd.DataFrame, window_in: float = 6.0) -> pd.DataFrame:
+    """Robustness variant: P(took) = lam * Phi(a + b*m + c*z).
+
+    ``lam`` is the chance a player considers challenging at all. The plain
+    probit has lam = 1, so it reads every obvious miss left alone as poor
+    eyesight; here such misses can be inattention instead.
+    """
+    from scipy.optimize import minimize
+
+    base = fit_perception(opp, window_in).set_index("side")
+    rows = []
+    for side, g in opp.groupby("side"):
+        g = g[g["m"].abs() <= window_in]
+        y = g["took"].astype(int).to_numpy()
+        m, z = g["m"].to_numpy(), g["z"].to_numpy() if "z" in g.columns else np.zeros(len(g))
+
+        def nll(th):
+            a, b, c, t = th
+            lam = 1.0 / (1.0 + np.exp(-t))
+            pr = np.clip(lam * norm.cdf(a + b * m + c * z), 1e-12, 1 - 1e-12)
+            return -(y * np.log(pr) + (1 - y) * np.log(1 - pr)).sum()
+
+        r0 = base.loc[side]
+        start = [r0["a"], r0["b"], r0["c"], 3.0]
+        res = minimize(nll, start, method="Nelder-Mead", options={"maxiter": 4000, "xatol": 1e-6, "fatol": 1e-4})
+        a, b, c, t = res.x
+        lam = 1.0 / (1.0 + np.exp(-t))
+        rows.append({"side": side, "a": a, "b": b, "c": c, "lam": lam, "sigma": 1.0 / b, "m50": -a / b,
+                     "n": len(g), "loglik_gain": nll(start[:3] + [30.0]) - res.fun})
+    return pd.DataFrame(rows)
+
+
 GRID = np.arange(-20.0, 20.0 + 1e-9, 0.05)
 
 
@@ -188,12 +236,13 @@ def hold_value(
         if len(pool) > max_draws:
             pool = pool.iloc[rng.choice(len(pool), max_draws, replace=False)]
         p, rv = pool["p"].to_numpy(), pool["rv"].to_numpy()
+        lam = pool["lam"].to_numpy() if "lam" in pool.columns else 1.0
         mid = None
         for s in range(slots, 0, -1):
             new = V.copy()
             for n in range(1, n_max + 1):
                 go = p * rv + p * V[n] + (1 - p) * V[n - 1]
-                new[n] = (1 - q) * V[n] + q * np.maximum(V[n], go).mean()
+                new[n] = (1 - q) * V[n] + q * (lam * np.maximum(V[n], go) + (1 - lam) * V[n]).mean()
             V = new
             if s == slots // 2:
                 mid = V.copy()
@@ -249,6 +298,8 @@ def simulate_policies(
     post: pd.DataFrame, perception: pd.DataFrame, dv: pd.DataFrame,
     opp_prior: pd.DataFrame, n_sims: int = 20, seed: int = 0,
 ) -> pd.DataFrame:
+    # If ``perception`` has ``lam`` (see ``fit_perception_attention``), a
+    # player considers each call with that probability, under both policies.
     """Replay 2026 under two threshold policies and return runs gained by team and side.
 
     ``post`` is every 2026 called pitch, in game order, with ``call_initial``,
@@ -292,6 +343,8 @@ def simulate_policies(
     games = post["game_pk"].to_numpy()
 
     z = rng.standard_normal((len(post), n_sims))
+    lam = np.where(off, pa["lam"].get("offense", 1.0), pa["lam"].get("defense", 1.0)) if "lam" in pa else np.ones(len(post))
+    attend = rng.random((len(post), n_sims)) < lam[:, None]
     gained = {k: np.zeros((len(post), n_sims)) for k in ("optimal", "observed")}
     took = {k: np.zeros((len(post), n_sims), dtype=bool) for k in ("optimal", "observed")}
     sims = np.arange(n_sims)
@@ -312,7 +365,7 @@ def simulate_policies(
         for k in left:
             L = left[k][t]
             thr = t_opt[i, L] if k == "optimal" else t_obs[i, L]
-            go = (L > 0) & (mh > thr)
+            go = (L > 0) & (mh > thr) & attend[i]
             took[k][i] = go
             if wins[i]:
                 gained[k][i] = go * rv[i]

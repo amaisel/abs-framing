@@ -1,11 +1,12 @@
-"""Design 1: did ABS break the year-to-year persistence of framing?
+"""Design 1: did framing persist less from year to year once ABS arrived?
 
 Year-over-year regressions on catchers who qualify in both seasons:
 
     rate(t+1) = a + b*rate(t) + c*Post + d*rate(t)*Post
 
 Post marks the pair whose second season is the ABS season. ``d`` is the
-change in persistence that ABS caused, net of ordinary regression to the mean.
+change in persistence in that pair beyond ordinary regression to the mean.
+With one ABS season it can't be separated from anything else new that year.
 """
 from __future__ import annotations
 
@@ -137,7 +138,12 @@ def elite_gap(pairs: pd.DataFrame, top_share: float = 0.10, cs: pd.DataFrame | N
     field_gap = (post["y"] - (a + b * post["x"])).mean()
     rel = gap_rate - field_gap
     predicted_edge = predicted.mean() - (a + b * post["x"]).mean()  # over the field
+    rest = post[post["x"] < cut]
+    others_gap = (rest["y"] - (a + b * rest["x"])).mean()
+    rel_others = gap_rate - others_gap
     return {
+        "gap_vs_others_rate": rel_others,  # the field without the top group
+        "gap_vs_others_runs_per_season": rel_others * per_season_called / 1000.0,
         "gap_field_rate": field_gap,
         "gap_vs_field_rate": rel,
         "gap_vs_field_runs_per_season": rel * per_season_called / 1000.0,
@@ -207,3 +213,34 @@ def decomposition(gap_init: dict, gap_net: dict, n_called: float) -> pd.DataFram
     df = pd.DataFrame(parts, columns=["component", "runs_per_1000_called"])
     df["runs_per_season"] = df["runs_per_1000_called"] * n_called / 1000.0
     return df
+
+
+def elite_bootstrap(cs: pd.DataFrame, post_year: int, outcome: str, n_boot: int = 2000,
+                    seed: int = 0, top_share: float = 0.10) -> dict:
+    """Catcher-cluster bootstrap of the field-relative elite gap (runs per season).
+
+    The top-decile cutoff stays at its value in the real 2025 data; catchers are
+    resampled with all their season pairs, and the pre-period fit is redone.
+    """
+    pairs = build_pairs(cs, post_year, outcome)
+    q = cs[(cs["game_year"] == post_year - 1) & cs["qualified"]]["frame_init_rate"]
+    cut = q.quantile(1 - top_share)
+    rng = np.random.default_rng(seed)
+    groups = {k: v.index.to_numpy() for k, v in pairs.groupby("fielder_2")}
+    keys = np.array(list(groups))
+    runs, share = [], []
+    for _ in range(n_boot):
+        idx = np.concatenate([groups[k] for k in rng.choice(keys, size=len(keys), replace=True)])
+        b = pairs.loc[idx].reset_index(drop=True)
+        pre, post = b[b["post"].eq(0)], b[b["post"].eq(1)]
+        top = post[post["x"] >= cut]
+        if len(top) < 2 or len(pre) < 10:
+            continue
+        a0, b0 = _ols(np.column_stack([np.ones(len(pre)), pre["x"]]), pre["y"].to_numpy())
+        rel = (top["y"] - (a0 + b0 * top["x"])).mean() - (post["y"] - (a0 + b0 * post["x"])).mean()
+        edge = (a0 + b0 * top["x"]).mean() - (a0 + b0 * post["x"]).mean()
+        runs.append(rel * top["n_called_next"].mean() / 1000.0)
+        share.append(-rel / edge)
+    return {"outcome": outcome, "draws": len(runs),
+            "runs_lo95": float(np.percentile(runs, 2.5)), "runs_hi95": float(np.percentile(runs, 97.5)),
+            "share_lo95": float(np.percentile(share, 2.5)), "share_hi95": float(np.percentile(share, 97.5))}
