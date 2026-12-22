@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 URL = "https://baseballsavant.mlb.com/catcher_framing?year={}&team=&min=q&type=catcher&sort=4,1"
-HEADERS = {"User-Agent": "absframing/0.1 (research; +https://github.com/amaisel/abs-framing)"}
+HEADERS = {"User-Agent": "absframing/0.1 (research)"}
 
 
 def savant_framing(year: int) -> pd.DataFrame:

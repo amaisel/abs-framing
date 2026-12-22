@@ -27,7 +27,7 @@ from absframing.prep import CHALLENGE_COLUMNS, validate_challenges
 
 URL = "https://baseballsavant.mlb.com/gf?game_pk={}"
 # Savant refuses urllib's default User-Agent; identify the project instead.
-HEADERS = {"User-Agent": "absframing/0.1 (research; +https://github.com/amaisel/abs-framing)"}
+HEADERS = {"User-Agent": "absframing/0.1 (research)"}
 PAUSE_S = 0.5  # per request, per worker: keep the load on Savant light
 ROLE = {"batter": "batter", "catcher": "catcher", "pitcher": "pitcher"}
 

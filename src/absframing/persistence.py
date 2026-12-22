@@ -221,6 +221,12 @@ def elite_bootstrap(cs: pd.DataFrame, post_year: int, outcome: str, n_boot: int 
 
     The top-decile cutoff stays at its value in the real 2025 data; catchers are
     resampled with all their season pairs, and the pre-period fit is redone.
+    The interval covers which catchers were sampled only: catcher-season
+    framing values are taken as fixed, so uncertainty from the expected-call
+    model and the run values is not in it. Draws with fewer than 2 top
+    catchers or 10 pre-period pairs are skipped (``draws`` counts the rest).
+    The share interval can be wide when the predicted edge is small; prefer
+    the runs interval.
     """
     pairs = build_pairs(cs, post_year, outcome)
     q = cs[(cs["game_year"] == post_year - 1) & cs["qualified"]]["frame_init_rate"]
@@ -241,6 +247,9 @@ def elite_bootstrap(cs: pd.DataFrame, post_year: int, outcome: str, n_boot: int 
         edge = (a0 + b0 * top["x"]).mean() - (a0 + b0 * post["x"]).mean()
         runs.append(rel * top["n_called_next"].mean() / 1000.0)
         share.append(-rel / edge)
-    return {"outcome": outcome, "draws": len(runs),
+    point = elite_gap(pairs, top_share=top_share, cs=cs)
+    return {"outcome": outcome, "draws": len(runs), "n_boot": n_boot,
+            "runs_point": point["gap_vs_field_runs_per_season"],
+            "share_point": point["gap_vs_field_share"],
             "runs_lo95": float(np.percentile(runs, 2.5)), "runs_hi95": float(np.percentile(runs, 97.5)),
             "share_lo95": float(np.percentile(share, 2.5)), "share_hi95": float(np.percentile(share, 97.5))}

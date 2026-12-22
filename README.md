@@ -6,6 +6,13 @@ Early-season reporting found elite framers' value down about 20%. That number co
 
 **Status:** run on real Statcast data, 2021–2026. Results: [one-page write-up](docs/writeup.md). The [analysis plan](docs/analysis-plan.md) was written before any 2026 data was loaded; its change log lists every deviation.
 
+## Results in brief
+
+One ABS season is too little to say how much framing lost. Details and caveats are in the [write-up](docs/writeup.md).
+
+- **Elite framers:** 2025's top-decile framers (7 catchers) lost about 2.8 runs a season of their edge over the field in 2026, with a 95% catcher-bootstrap interval from a 7.9-run loss to a 2.5-run gain. The estimate shrinks when the group is drawn wider, its first-call part is within the range of pre-ABS seasons, and it can't be separated from MLB's stricter grading of umpires since 2025.
+- **Challenge policy:** in a replay of every 2026 game, teams left about 191 runs (6 per team) against the benchmark policy. The figure depends on how well players are assumed to see the pitch and how often they think to challenge, from about 15 runs per team down to none (at the noisiest setting tested, players beat the benchmark, but that setting fits real play worst). The batting side's share (85 runs) is the least certain.
+
 ## Questions
 
 1. **How much of an elite framer's value survived ABS?** A difference-in-differences on year-over-year framing persistence. Four pre-ABS season pairs (2021→22 to 2024→25) set the normal rate of regression, and 2025→26 is the treated pair. The drop is split into regression to the mean, umpires' first calls changing, and strikes challenged away.
@@ -19,14 +26,14 @@ Early-season reporting found elite framers' value down about 20%. That number co
 | Run value of a strike | Per season from Statcast `delta_run_exp`, by count (framing) and by base-out-count state (challenges). |
 | Framing | Σ (call − expected call) × run value, per catcher-season, at least 2,000 called pitches. *Net* framing removes stolen strikes that batters' challenges reversed. |
 | ABS truth | The 2026 zone rebuilt exactly from `sz_top`, `sz_bot` and mid-plate `plate_x`/`plate_z`, with a ball touching the zone counting as a strike. |
-| Player perception | A probit of "challenged" on distance from the zone edge. Its slope gives how precisely each side reads pitches, in inches. |
-| Inference | Catcher-cluster bootstrap. Event-study slopes by season pair to check the pre-trend. |
+| Player perception | A probit of "challenged" on distance from the zone edge and the stakes of holding the challenge. Its slope gives an upper bound on how noisily each side reads pitches, in inches. A variant adds a chance that a player doesn't consider challenging at all. |
+| Inference | Catcher-cluster bootstrap, for the persistence change and the elite gap. Event-study slopes by season pair to check the pre-trend, a pre-ABS placebo, game-bootstrap intervals by team and a noise-scale sensitivity by side. |
 
 ## Run it
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                                   # 11 tests, about 10 seconds
+pytest -q                                   # 20 tests, about 20 seconds
 python scripts/run_study.py --synthetic     # whole pipeline on simulated data with known effects
 ```
 

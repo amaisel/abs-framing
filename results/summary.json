@@ -188,6 +188,8 @@
     "n_catchers": 85
   },
   "elite_gap_init": {
+    "gap_vs_others_rate": -0.39715217049985385,
+    "gap_vs_others_runs_per_season": -2.524299195697071,
     "gap_field_rate": -0.10470569897086683,
     "gap_vs_field_rate": -0.3392341456352918,
     "gap_vs_field_runs_per_season": -2.1561722296579147,
@@ -214,6 +216,8 @@
     "n_catchers": 85
   },
   "elite_gap_net": {
+    "gap_vs_others_rate": -0.5240617384447637,
+    "gap_vs_others_runs_per_season": -3.3309364095549183,
     "gap_field_rate": -1.2452577551212056,
     "gap_vs_field_rate": -0.4476360682549023,
     "gap_vs_field_runs_per_season": -2.845174849828159,
@@ -228,6 +232,58 @@
     "gap_wins_per_season": -1.0760033141378542,
     "share_of_predicted_lost": 1.5471859873869955
   },
+  "elite_gap_withdef": {
+    "gap_vs_others_rate": -0.6701154130197366,
+    "gap_vs_others_runs_per_season": -4.259253565153446,
+    "gap_field_rate": 0.3160493909761301,
+    "gap_vs_field_rate": -0.572390248621025,
+    "gap_vs_field_runs_per_season": -3.638112420235235,
+    "gap_vs_field_share": 0.5083723466660157,
+    "n_top_season": 7,
+    "n_top": 7,
+    "rate_prev": 1.964586449843402,
+    "rate_predicted": 1.0941760313090703,
+    "rate_actual": 0.8378351736641753,
+    "gap_rate": -0.256340857644895,
+    "gap_runs_per_season": -1.6293024911909526,
+    "gap_wins_per_season": -0.16293024911909526,
+    "share_of_predicted_lost": 0.23427752967519244
+  },
+  "elite_bootstrap": [
+    {
+      "outcome": "frame_init_rate",
+      "draws": 1989,
+      "n_boot": 2000,
+      "runs_point": -2.1561722296579147,
+      "share_point": 0.30129314589361006,
+      "runs_lo95": -7.193550878999562,
+      "runs_hi95": 3.2260565025049197,
+      "share_lo95": -0.697662857619241,
+      "share_hi95": 0.8357095841866915
+    },
+    {
+      "outcome": "frame_net_rate",
+      "draws": 1989,
+      "n_boot": 2000,
+      "runs_point": -2.845174849828159,
+      "share_point": 0.39757106103630174,
+      "runs_lo95": -7.925208367011509,
+      "runs_hi95": 2.455623776722593,
+      "share_lo95": -0.5212267161647209,
+      "share_hi95": 0.9167419118016409
+    },
+    {
+      "outcome": "frame_withdef_rate",
+      "draws": 1989,
+      "n_boot": 2000,
+      "runs_point": -3.638112420235235,
+      "share_point": 0.5083723466660157,
+      "runs_lo95": -8.914697977560579,
+      "runs_hi95": 1.8482362339912852,
+      "share_lo95": -0.3821904356320768,
+      "share_hi95": 1.08087699391776
+    }
+  ],
   "elite_placebo": [
     {
       "placebo_year": 2023,
@@ -275,87 +331,181 @@
       "runs_per_season": -7.249348868891554
     }
   ],
+  "excluded_from_challenges": {
+    "pitches": 1728,
+    "challenged_among_them": 0,
+    "challenged_among_them_by_role": {},
+    "no_abs_games": 4
+  },
+  "perception_attention": [
+    {
+      "side": "defense",
+      "a": -1.2262086275003754,
+      "b": 0.5615095454552059,
+      "c": -0.4352718724908824,
+      "lam": 0.8929621728152364,
+      "sigma": 1.7809136248775923,
+      "m50_at_z0": 2.183771651657871,
+      "m50_typical": 1.6454437226682124,
+      "n": 186965,
+      "converged": true,
+      "loglik_gain": 8.555478718792074
+    },
+    {
+      "side": "offense",
+      "a": -1.3736232497338736,
+      "b": 0.3717342617490838,
+      "c": -0.5226639666521994,
+      "lam": 0.6802907200087681,
+      "sigma": 2.69009371182199,
+      "m50_at_z0": 3.6951752665215802,
+      "m50_typical": 2.971745512654439,
+      "n": 106347,
+      "converged": true,
+      "loglik_gain": 17.675620684087335
+    }
+  ],
+  "challenges_by_side_attention": [
+    {
+      "side": "defense",
+      "challenges_actual": 5784.0,
+      "challenges_observed": 5833.05,
+      "challenges_optimal": 8331.05,
+      "overturns_actual": 3353.0,
+      "overturns_observed": 3398.4,
+      "overturns_optimal": 3905.2,
+      "runs_actual": 562.8232780869638,
+      "runs_observed": 556.3508432142157,
+      "runs_optimal": 666.8883183277436,
+      "runs_left": 104.06504024077981,
+      "benchmark": "inattentive"
+    },
+    {
+      "side": "offense",
+      "challenges_actual": 4759.0,
+      "challenges_observed": 4749.25,
+      "challenges_optimal": 6265.95,
+      "overturns_actual": 2327.0,
+      "overturns_observed": 2335.3,
+      "overturns_optimal": 2559.8,
+      "runs_actual": 425.41489336117877,
+      "runs_observed": 374.86218801472495,
+      "runs_optimal": 437.54223749783483,
+      "runs_left": 12.127344136656063,
+      "benchmark": "inattentive"
+    },
+    {
+      "side": "defense",
+      "challenges_actual": 5784.0,
+      "challenges_observed": 5833.05,
+      "challenges_optimal": 7973.85,
+      "overturns_actual": 3353.0,
+      "overturns_observed": 3398.4,
+      "overturns_optimal": 3935.4,
+      "runs_actual": 562.8232780869638,
+      "runs_observed": 556.3508432142157,
+      "runs_optimal": 688.0031166928858,
+      "runs_left": 125.17983860592199,
+      "benchmark": "attentive"
+    },
+    {
+      "side": "offense",
+      "challenges_actual": 4759.0,
+      "challenges_observed": 4749.25,
+      "challenges_optimal": 7489.400000000001,
+      "overturns_actual": 2327.0,
+      "overturns_observed": 2335.3,
+      "overturns_optimal": 3222.15,
+      "runs_actual": 425.41489336117877,
+      "runs_observed": 374.86218801472495,
+      "runs_optimal": 570.565289625891,
+      "runs_left": 145.15039626471219,
+      "benchmark": "attentive"
+    }
+  ],
   "sensitivity_sigma": [
     {
       "sigma_scale": 0.75,
       "runs_actual": 988.2381714481426,
-      "runs_observed": 900.5638505619772,
-      "runs_optimal": 1445.2800567414865,
-      "left_vs_actual": 457.04188529334397,
-      "left_vs_observed": 544.7162061795093
+      "runs_observed": 941.0352402650012,
+      "runs_optimal": 1444.1648669422636,
+      "left_vs_actual": 455.9266954941211,
+      "left_vs_observed": 503.1296266772624
     },
     {
       "sigma_scale": 1.0,
       "runs_actual": 988.2381714481426,
-      "runs_observed": 933.82397768391,
-      "runs_optimal": 1179.9361924613904,
-      "left_vs_actual": 191.69802101324785,
-      "left_vs_observed": 246.1122147774804
+      "runs_observed": 940.8338442588948,
+      "runs_optimal": 1179.7129733157085,
+      "left_vs_actual": 191.47480186756593,
+      "left_vs_observed": 238.87912905681367
     },
     {
       "sigma_scale": 1.25,
       "runs_actual": 988.2381714481426,
-      "runs_observed": 867.8172989085796,
-      "runs_optimal": 1005.75836333252,
-      "left_vs_actual": 17.520191884377482,
-      "left_vs_observed": 137.94106442394047
+      "runs_observed": 864.3628634494569,
+      "runs_optimal": 1007.904106520509,
+      "left_vs_actual": 19.665935072366437,
+      "left_vs_observed": 143.54124307105212
     },
     {
       "sigma_scale": 1.5,
       "runs_actual": 988.2381714481426,
-      "runs_observed": 740.1064058774784,
-      "runs_optimal": 883.8430743671927,
-      "left_vs_actual": -104.39509708094988,
-      "left_vs_observed": 143.73666848971425
+      "runs_observed": 744.4713380432055,
+      "runs_optimal": 885.9845634491066,
+      "left_vs_actual": -102.25360799903592,
+      "left_vs_observed": 141.51322540590115
     }
   ],
-  "team_runs_left_sd_mean": 2.561434827858886,
+  "team_runs_left_sd_mean": 2.562795617570661,
   "perception": [
     {
       "side": "defense",
-      "a": -1.2952263967894215,
-      "b": 0.5301134997313591,
-      "c": -0.40880399768982467,
-      "sigma": 1.886388481913328,
-      "m50": 2.4433001563736667,
-      "n": 110551
+      "a": -1.301673390225378,
+      "b": 0.5342533260900254,
+      "c": -0.4131822342254485,
+      "sigma": 1.8717712200662893,
+      "m50_at_z0": 2.436434789749979,
+      "m50_typical": 1.9605162589015142,
+      "n": 110159
     },
     {
       "side": "offense",
-      "a": -1.5760250968531038,
-      "b": 0.31662025538090544,
-      "c": -0.44109602183794167,
-      "sigma": 3.1583576319113393,
-      "m50": 4.977650892729808,
-      "n": 87418
+      "a": -1.5823945486409776,
+      "b": 0.32255606044406665,
+      "c": -0.4478918928842282,
+      "sigma": 3.10023627713982,
+      "m50_at_z0": 4.90579698444505,
+      "m50_typical": 4.174681487651618,
+      "n": 87121
     }
   ],
   "challenges_by_side": [
     {
       "side": "defense",
       "challenges_actual": 5784.0,
-      "challenges_observed": 5735.85,
-      "challenges_optimal": 7956.2,
+      "challenges_observed": 5812.25,
+      "challenges_optimal": 7993.3,
       "overturns_actual": 3353.0,
-      "overturns_observed": 3348.5,
-      "overturns_optimal": 3765.95,
+      "overturns_observed": 3392.7,
+      "overturns_optimal": 3794.45,
       "runs_actual": 562.8232780869638,
-      "runs_observed": 548.334901399025,
-      "runs_optimal": 666.720310975464,
-      "runs_left": 103.89703288850023
+      "runs_observed": 556.304019469098,
+      "runs_optimal": 669.3358358393132,
+      "runs_left": 106.51255775234938
     },
     {
       "side": "offense",
       "challenges_actual": 4759.0,
-      "challenges_observed": 4751.0,
-      "challenges_optimal": 6910.900000000001,
+      "challenges_observed": 4751.8,
+      "challenges_optimal": 6958.650000000001,
       "overturns_actual": 2327.0,
-      "overturns_observed": 2386.25,
-      "overturns_optimal": 2737.95,
+      "overturns_observed": 2347.8,
+      "overturns_optimal": 2730.5,
       "runs_actual": 425.41489336117877,
-      "runs_observed": 385.489076284885,
-      "runs_optimal": 513.2158814859263,
-      "runs_left": 87.8009881247475
+      "runs_observed": 384.52982478979686,
+      "runs_optimal": 510.3771374763952,
+      "runs_left": 84.96224411521644
     }
   ]
 }

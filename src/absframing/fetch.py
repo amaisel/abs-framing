@@ -73,9 +73,19 @@ def _plain_dtypes(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def load_seasons(data_dir: Path, years) -> pd.DataFrame:
-    df = pd.concat([pd.read_parquet(data_dir / f"statcast_{y}.parquet") for y in years], ignore_index=True)
-    return _plain_dtypes(df)
+def load_seasons(data_dir: Path, years, called_only: bool = True) -> pd.DataFrame:
+    """Load the cached seasons. With ``called_only`` (the default), keep only the
+    rows ``prep.called_pitches`` uses, regular-season balls and called strikes,
+    season by season before concatenating, so six seasons fit in less memory."""
+    from .prep import CALLED
+
+    parts = []
+    for y in years:
+        d = _plain_dtypes(pd.read_parquet(data_dir / f"statcast_{y}.parquet"))
+        if called_only:
+            d = d.loc[d["game_type"].eq("R") & d["description"].isin(CALLED)]
+        parts.append(d)
+    return pd.concat(parts, ignore_index=True)
 
 
 def load_challenges(path: Path) -> pd.DataFrame:

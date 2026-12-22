@@ -39,6 +39,16 @@ def load(args):
     return raw, ch
 
 
+def load_batter_pa(args):
+    """2026 plate appearances per batter from every pitch, not only called ones."""
+    if args.synthetic:
+        return None
+    full = pd.read_parquet(Path(args.data_dir) / f"statcast_{ABS_YEAR}.parquet",
+                           columns=["game_pk", "game_type", "at_bat_number", "batter"])
+    full = full[full["game_type"].astype(object).eq("R")]
+    return challenges.batter_pa(full)
+
+
 def style(ax):
     for s in ("top", "right"):
         ax.spines[s].set_visible(False)
@@ -111,6 +121,7 @@ def fig_elite(cs: pd.DataFrame, top_ids, gap: dict, out: Path):
     ax.bar(labels, vals, color=[PRE, MUTED, ACCENT, ACCENT], width=0.6)
     for i, v in enumerate(vals):
         ax.text(i, v + (0.05 if v >= 0 else -0.15), f"{v:.2f}", ha="center", color=INK, fontsize=9)
+    ax.set_ylim(min(0, min(vals)) - 0.25, max(0, max(vals)) + 0.25)  # room for the value labels
     ax.axhline(0, color=MUTED, linewidth=0.8)
     ax.set_ylabel("Framing runs per 1,000 called pitches", color=INK, fontsize=8)
     ax.set_title(f"2025's top-decile framers (n = {gap['n_top']}), before and after ABS",
@@ -199,11 +210,16 @@ def main():
 
     post = df[df["game_year"] == ABS_YEAR]
     if post["challenged"].any():
-        ok = challenges.challengeable(post)
+        ok = challenges.challengeable(post, pa=load_batter_pa(args))
+        excl = post.loc[~ok]
         summary["excluded_from_challenges"] = {
-            "pitches": int((~ok).sum()), "challenged_among_them": int(post.loc[~ok, "challenged"].sum()),
+            "pitches": int(len(excl)), "challenged_among_them": int(excl["challenged"].sum()),
+            "challenged_among_them_by_role": excl.loc[excl["challenged"], "challenger_role"].value_counts().to_dict(),
             "no_abs_games": int(post["game_pk"].isin(challenges.NO_ABS_GAMES_2026).groupby(post["game_pk"]).any().sum()),
         }
+        if summary["excluded_from_challenges"]["challenged_among_them"]:
+            print("warning: challenges recorded on pitches treated as not challengeable:",
+                  summary["excluded_from_challenges"])
         post = post[ok]
         post = challenges.add_challenge_state(post)
         opp = challenges.opportunities(post)
@@ -215,11 +231,13 @@ def main():
         perc = challenges.fit_perception(opp)
         opp = challenges.add_belief(opp, perc)
         dv = challenges.hold_value(opp, team_games, arrivals=arrivals)
-        opp = challenges.add_stakes(opp, dv)
+        dv_stakes = dv  # the stakes z the probits below are fitted on
+        opp = challenges.add_stakes(opp, dv_stakes)
         perc = challenges.fit_perception(opp)
         opp = challenges.add_belief(opp, perc)
         dv = challenges.hold_value(opp, team_games, arrivals=arrivals)
-        sim = challenges.simulate_policies(post, perc, dv, opp, n_sims=args.sims, seed=args.seed)
+        sim = challenges.simulate_policies(post, perc, dv, opp, n_sims=args.sims, seed=args.seed,
+                                           dv_stakes=dv_stakes)
         perc.to_csv(out / "perception.csv", index=False)
         dv.to_csv(out / "hold_value.csv", index=False)
         by_team = challenges.compare_policies(sim, ["team"]).sort_values("runs_left")
@@ -229,26 +247,41 @@ def main():
         # Calibration: the replay at players' own fitted thresholds against what
         # happened, by inning. Sensitivity: the benchmark with eyesight scaled.
         challenges.compare_policies(sim, ["side", "stage"]).to_csv(out / "calibration_by_inning.csv", index=False)
-        sens = []
+        sens, sens_side = [], []
         for scale in (0.75, 1.0, 1.25, 1.5):
             p2 = perc.assign(sigma=perc["sigma"] * scale, b=perc["b"] / scale, a=perc["a"] / scale,
                              c=perc["c"] / scale)
             o2 = challenges.add_belief(opp, p2)
             dv2 = challenges.hold_value(o2, team_games, arrivals=arrivals)
-            s2 = challenges.simulate_policies(post, p2, dv2, opp, n_sims=args.sims, seed=args.seed)
+            s2 = challenges.simulate_policies(post, p2, dv2, opp, n_sims=args.sims, seed=args.seed,
+                                              dv_stakes=dv_stakes)
+            sens_side.append(challenges.compare_policies(s2, ["side"]).assign(sigma_scale=scale))
             r = s2.groupby("policy")["runs"].sum()
             sens.append({"sigma_scale": scale, "runs_actual": r["actual"], "runs_observed": r["observed"],
                          "runs_optimal": r["optimal"], "left_vs_actual": r["optimal"] - r["actual"],
                          "left_vs_observed": r["optimal"] - r["observed"]})
         pd.DataFrame(sens).to_csv(out / "sensitivity_sigma.csv", index=False)
+        pd.concat(sens_side, ignore_index=True).to_csv(out / "sensitivity_sigma_by_side.csv", index=False)
         # Robustness: players sometimes don't consider a challenge at all.
+        # Two benchmarks: one as inattentive as the players (runs left then
+        # excludes, by construction, runs lost to inattention), and one that
+        # considers every call (it values holding with lam = 1).
         pa_att = challenges.fit_perception_attention(opp)
         pa_att.to_csv(out / "perception_attention.csv", index=False)
         o3 = challenges.add_belief(opp, pa_att)
+        dv3_full = challenges.hold_value(o3, team_games, arrivals=arrivals)
         o3["lam"] = o3["side"].map(pa_att.set_index("side")["lam"])
         dv3 = challenges.hold_value(o3, team_games, arrivals=arrivals)
-        s3 = challenges.simulate_policies(post, pa_att, dv3, opp, n_sims=args.sims, seed=args.seed)
-        challenges.compare_policies(s3, ["side"]).to_csv(out / "challenges_by_side_attention.csv", index=False)
+        att_rows = []
+        for bench, dv_b, inatt in (("inattentive", dv3, ("optimal", "observed")),
+                                   ("attentive", dv3_full, ("observed",))):
+            s3 = challenges.simulate_policies(post, pa_att, dv_b, opp, n_sims=args.sims, seed=args.seed,
+                                              dv_stakes=dv_stakes, inattentive=inatt)
+            att_rows.append(challenges.compare_policies(s3, ["side"]).assign(benchmark=bench))
+        att = pd.concat(att_rows, ignore_index=True)
+        att.to_csv(out / "challenges_by_side_attention.csv", index=False)
+        summary["perception_attention"] = pa_att.to_dict("records")
+        summary["challenges_by_side_attention"] = att.to_dict("records")
         summary["sensitivity_sigma"] = sens
         fig_breakeven(dv, out / "fig_breakeven.png")
         ti = challenges.team_intervals(sim, seed=args.seed)

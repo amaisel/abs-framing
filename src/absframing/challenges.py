@@ -38,17 +38,28 @@ START_CHALLENGES = 2
 # Little League Classic (Aug 23). No challenges were possible in them.
 NO_ABS_GAMES_2026 = {825093, 825094, 823669, 823745}
 TWO_WAY_PITCHERS = {660271}  # Ohtani: bats and pitches as a regular
+LAST_STAGE = 9
+MIN_PA_HITTER = 50
 
 
-def challengeable(df: pd.DataFrame, min_pa: int = 50) -> pd.Series:
+def batter_pa(df: pd.DataFrame) -> pd.Series:
+    """Plate appearances per batter. Pass every pitch of the season (not only
+    called pitches): a plate appearance with no called pitch still counts."""
+    return df.drop_duplicates(["game_pk", "at_bat_number"]).groupby("batter").size()
+
+
+def challengeable(df: pd.DataFrame, pa: pd.Series | None = None,
+                  min_pa: int = MIN_PA_HITTER) -> pd.Series:
     """Called pitches on which a challenge was allowed: an ABS game, and not a
     position player pitching (the rules forbid challenges then). A position
     player pitching is a pitcher with ``min_pa``+ plate appearances as a batter
-    that season, other than known two-way players."""
-    pa = df.drop_duplicates(["game_pk", "at_bat_number"]).groupby("batter").size()
+    that season, other than known two-way players. ``pa`` is ``batter_pa`` on
+    the full season; without it, plate appearances are counted from ``df``,
+    which undercounts when ``df`` holds only called pitches."""
+    if pa is None:
+        pa = batter_pa(df)
     hitters = set(pa[pa >= min_pa].index) - TWO_WAY_PITCHERS
     return ~df["game_pk"].isin(NO_ABS_GAMES_2026) & ~df["pitcher"].isin(hitters)
-LAST_STAGE = 9
 
 
 def add_challenge_state(df: pd.DataFrame) -> pd.DataFrame:
@@ -138,21 +149,27 @@ def fit_perception(opp: pd.DataFrame, window_in: float = 6.0) -> pd.DataFrame:
         res = sm.Probit(g["took"].astype(int).to_numpy(), X).fit(disp=False)
         a, b = res.params[0], res.params[1]
         c = res.params[2] if len(cols) == 2 else 0.0
+        zmed = float(np.median(g["z"])) if "z" in g.columns else 0.0
         rows.append({"side": side, "a": a, "b": b, "c": c, "sigma": 1.0 / b,
-                     "m50": -a / b, "n": len(g)})
+                     "m50_at_z0": -a / b, "m50_typical": -(a + c * zmed) / b, "n": len(g)})
     return pd.DataFrame(rows)
 
 
-def fit_perception_attention(opp: pd.DataFrame, window_in: float = 6.0) -> pd.DataFrame:
+def fit_perception_attention(opp: pd.DataFrame, window_in: float = 12.0) -> pd.DataFrame:
     """Robustness variant: P(took) = lam * Phi(a + b*m + c*z).
 
     ``lam`` is the chance a player considers challenging at all. The plain
     probit has lam = 1, so it reads every obvious miss left alone as poor
-    eyesight; here such misses can be inattention instead.
+    eyesight; here such misses can be inattention instead. ``lam`` is only
+    pinned down by pitches far enough from the edge that an attentive player
+    would nearly always challenge, so the window is wider than the plain
+    probit's (12 inches by default). ``converged`` and ``loglik_gain`` (over
+    the same model with lam fixed near 1) are reported; a negative gain means
+    the optimizer did not reach the plain probit's fit.
     """
     from scipy.optimize import minimize
 
-    base = fit_perception(opp, window_in).set_index("side")
+    base = fit_perception(opp, window_in).set_index("side")  # start values
     rows = []
     for side, g in opp.groupby("side"):
         g = g[g["m"].abs() <= window_in]
@@ -170,8 +187,11 @@ def fit_perception_attention(opp: pd.DataFrame, window_in: float = 6.0) -> pd.Da
         res = minimize(nll, start, method="Nelder-Mead", options={"maxiter": 4000, "xatol": 1e-6, "fatol": 1e-4})
         a, b, c, t = res.x
         lam = 1.0 / (1.0 + np.exp(-t))
-        rows.append({"side": side, "a": a, "b": b, "c": c, "lam": lam, "sigma": 1.0 / b, "m50": -a / b,
-                     "n": len(g), "loglik_gain": nll(start[:3] + [30.0]) - res.fun})
+        zmed = float(np.median(z))
+        rows.append({"side": side, "a": a, "b": b, "c": c, "lam": lam, "sigma": 1.0 / b,
+                     "m50_at_z0": -a / b, "m50_typical": -(a + c * zmed) / b,
+                     "n": len(g), "converged": bool(res.success),
+                     "loglik_gain": nll(list(start[:3]) + [30.0]) - res.fun})
     return pd.DataFrame(rows)
 
 
@@ -297,17 +317,21 @@ def summarize(ev: pd.DataFrame, by: list[str]) -> pd.DataFrame:
 def simulate_policies(
     post: pd.DataFrame, perception: pd.DataFrame, dv: pd.DataFrame,
     opp_prior: pd.DataFrame, n_sims: int = 20, seed: int = 0,
+    dv_stakes: pd.DataFrame | None = None, inattentive: tuple[str, ...] = ("optimal", "observed"),
 ) -> pd.DataFrame:
-    # If ``perception`` has ``lam`` (see ``fit_perception_attention``), a
-    # player considers each call with that probability, under both policies.
     """Replay 2026 under two threshold policies and return runs gained by team and side.
 
     ``post`` is every 2026 called pitch, in game order, with ``call_initial``,
     ``margin_in``, ``rv_state``, ``inning`` and team columns. ``opp_prior`` is
     the opportunity table whose margins give the prior for q(m_hat).
-    Policies: ``optimal`` (breakeven from dV) and ``observed`` (the probit's
-    50% point, a constant threshold per side). Each pitch's noise draw is
-    shared by the two policies.
+    Policies: ``optimal`` (breakeven from ``dv``) and ``observed`` (the
+    probit's threshold t(z) = -(a + c*z)/b). ``dv_stakes`` is the dV whose
+    stakes ``z`` the probit was fitted on (see ``add_stakes``); it defaults to
+    ``dv``. Each pitch's noise draw is shared by the two policies.
+
+    If ``perception`` has ``lam`` (see ``fit_perception_attention``), a player
+    considers each call with that probability, under the policies named in
+    ``inattentive``; the others consider every call.
     """
     rng = np.random.default_rng(seed)
     post = post.sort_values(["game_pk", "at_bat_number", "pitch_number"])
@@ -326,12 +350,16 @@ def simulate_policies(
     q = {sd: posterior_curve(opp_prior.loc[opp_prior["side"] == sd, "m"].to_numpy(), sig[sd])
          for sd in ("defense", "offense")}
     dvt = dv.set_index(["stage", "left"])["dV"]
+    dvs = (dv if dv_stakes is None else dv_stakes).set_index(["stage", "left"])["dV"]
     t_opt = np.zeros((len(post), START_CHALLENGES + 1))
     t_obs = np.zeros((len(post), START_CHALLENGES + 1))
     for n in range(1, START_CHALLENGES + 1):
-        d = dvt.loc[list(zip(stage, [n] * len(stage)))].to_numpy()
+        keys = list(zip(stage, [n] * len(stage)))
+        d = dvt.loc[keys].to_numpy()
         be = d / (d + rv)
-        zz = np.log(np.clip(be, 1e-4, 1 - 1e-4) / (1 - np.clip(be, 1e-4, 1 - 1e-4)))
+        ds = dvs.loc[keys].to_numpy()
+        bs = np.clip(ds / (ds + rv), 1e-4, 1 - 1e-4)  # same as add_stakes
+        zz = np.log(bs / (1 - bs))
         for sd in ("defense", "offense"):
             mask = side_name == sd
             t_opt[mask, n] = _threshold(q[sd], be[mask])
@@ -344,7 +372,8 @@ def simulate_policies(
 
     z = rng.standard_normal((len(post), n_sims))
     lam = np.where(off, pa["lam"].get("offense", 1.0), pa["lam"].get("defense", 1.0)) if "lam" in pa else np.ones(len(post))
-    attend = rng.random((len(post), n_sims)) < lam[:, None]
+    attend_draw = rng.random((len(post), n_sims)) < lam[:, None]
+    attend = {k: attend_draw if k in inattentive else np.ones_like(attend_draw) for k in ("optimal", "observed")}
     gained = {k: np.zeros((len(post), n_sims)) for k in ("optimal", "observed")}
     took = {k: np.zeros((len(post), n_sims), dtype=bool) for k in ("optimal", "observed")}
     sims = np.arange(n_sims)
@@ -365,7 +394,7 @@ def simulate_policies(
         for k in left:
             L = left[k][t]
             thr = t_opt[i, L] if k == "optimal" else t_obs[i, L]
-            go = (L > 0) & (mh > thr) & attend[i]
+            go = (L > 0) & (mh > thr) & attend[k][i]
             took[k][i] = go
             if wins[i]:
                 gained[k][i] = go * rv[i]
