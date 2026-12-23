@@ -10,7 +10,7 @@ Baseball has tried two ways to automate the strike zone. In one, a robot calls e
 
 ![Extra walks in robot-called games: the main estimate and ten checks](results/triple_a/fig_walks.png)
 
-**2. One season of challenges hasn't clearly ended catcher framing.** Framing is the skill of receiving a borderline pitch so the umpire calls it a strike. MLB's best framers of 2025 lost about 2.8 runs in 2026, relative to other catchers, beyond the usual year-to-year slip, but the 95% interval runs from a 7.9-run loss to a 2.5-run gain. [Read the write-up](docs/writeup.md).
+**2. One season of challenges hasn't clearly ended catcher framing.** Framing is the skill of receiving a borderline pitch so the umpire calls it a strike. MLB's best framers of 2025 lost about 2.8 runs in 2026, relative to the average regular catcher, beyond the usual year-to-year slip, but the 95% interval runs from a 7.9-run loss to a 2.5-run gain. [Read the write-up](docs/writeup.md).
 
 **3. MLB teams probably challenged too little.** Against a rule that weighs each challenge against saving it for later, teams left about 6 runs each on the table. Depending on how well players can see the pitch, it could be anywhere from about 15 down to none, or teams may even have beaten the rule. [Same write-up](docs/writeup.md#2-teams-probably-challenged-too-little-especially-early-in-games).
 
@@ -19,7 +19,7 @@ Baseball has tried two ways to automate the strike zone. In one, a robot calls e
 | | Design | Main weakness |
 |---|---|---|
 | Triple-A walks | A natural experiment: the robot called Tuesday to Thursday and umpires called Friday to Sunday. The weekday gap is compared with the same gap in weeks when every game used challenges. | Assumes that gap doesn't change with the time of year. A direct check supports this, but a placebo test isn't precise enough to rule out a shift. |
-| MLB framing | The best framers' 2026 results against the slip seen in four earlier pairs of seasons. | One season and seven catchers, with no comparison group. MLB also changed how it grades umpires in 2025. |
+| MLB framing | The best framers' 2026 results against the slip seen in four earlier pairs of seasons. | One season and seven catchers, with no group untouched by the change to compare with. MLB also changed how it grades umpires in 2025. |
 | MLB challenges | A replay of every 2026 game under a better rule. | Rests on an estimate of how clearly players see the pitch. |
 
 Both analysis plans were written before the results: [Triple-A](docs/triple-a/analysis-plan.md), [MLB](docs/analysis-plan.md). Some things had been seen first, and the plans say so: walk and strikeout rates from 12 days of Triple-A games, and early-2026 news coverage of framing. Changes made afterwards are logged and labeled. [Full MLB methods and checks](docs/mlb-details.md).

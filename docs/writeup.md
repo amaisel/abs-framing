@@ -8,7 +8,7 @@ Early reports said the best framers had lost about 20% of their value. But last 
 
 ## 1. The best framers lost some value, but it could be chance
 
-The seven best framers of 2025 slipped further than usual in 2026. After allowing for the usual slip, they lost about **2.8 runs a season** relative to other catchers, or 0.3 wins. The 95% range runs **from a loss of 7.9 runs to a gain of 2.5**, so no loss at all is still plausible.
+The seven best framers of 2025 slipped further than usual in 2026. After allowing for the usual slip, they lost about **2.8 runs a season** relative to the average regular catcher, or 0.3 wins. (That average covers the 48 catchers who qualified in both seasons, these seven included. Against the other 41 alone, the loss is 3.3 runs.) The 95% range runs **from a loss of 7.9 runs to a gain of 2.5**, so no loss at all is still plausible.
 
 ![2025's best framers: actual 2025 rate, the rate expected in 2026 without challenges, and what happened](../results/fig_elite.png)
 

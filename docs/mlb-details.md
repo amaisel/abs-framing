@@ -29,7 +29,7 @@ The two measures disagree about 2026. Rates say most of the narrowing came in 20
 
 **Elite framers: the planned measure and why it isn't the headline.** The plan's headline was the raw gap for 2025's top-decile framers: their actual 2026 net framing minus a no-ABS prediction. Seven catchers made the top decile of 2025's 64 qualifiers (Bailey, Hedges, Kirk, Heineman, Wells, Raleigh and Moreno), and all seven qualified again in 2026. Their 2025 rate of 1.96 runs per 1,000 called pitches was predicted to regress to 1.09. They posted −0.60 after challenges, a raw gap of **−10.8 runs a season (1.1 wins, 155% of the predicted rate)**. On first calls alone, the raw gap is −2.8 runs (41% of the predicted rate).
 
-Most of the raw net gap isn't about elite framers. Batter-won overturns cost *every* catcher, and the plan's measure didn't anticipate that. The split, added after the results were seen, in runs per season for this group (rows are rounded):
+Most of the raw net gap isn't about elite framers. Batter-won overturns cost *every* catcher, and the plan's measure didn't anticipate that. The split, added after the results were seen, in runs per season for this group (rows are rounded). "The field" here and below is all 48 catchers who qualified in both 2025 and 2026, including these seven:
 
 | Component | Runs |
 |---|---|
@@ -39,7 +39,7 @@ Most of the raw net gap isn't about elite framers. Batter-won overturns cost *ev
 | Elite first-call change vs the field | −2.2 |
 | Elite loss to challenges vs the field | −0.7 |
 
-The last four rows add up to the raw gap of −10.8. A team choosing between catchers can only buy the last two, **−2.8 runs a season (0.3 wins, 40% of the predicted edge over the field)**, so I lead with them. That choice of headline was made after seeing the data. The 95% catcher-bootstrap interval is −7.9 to +2.5 runs, and −7.2 to +3.2 for the first-call part alone. It covers which catchers were sampled, not error in the call model or run values. Refitting the call model with five random seeds moves the −2.8 between −1.9 and −3.6 (`results/elite_by_seed.csv`, also added afterwards). This interval, the cutoff table and the own-side credit below were added after the results were seen.
+The last four rows add up to the raw gap of −10.8. A team choosing between catchers can only buy the last two, **−2.8 runs a season (0.3 wins, 40% of the predicted edge over the field)**, so I lead with them. That choice of headline was made after seeing the data. Because the field includes the seven, it slightly understates their gap to everyone else: against the other 41 catchers it is −3.3 runs, or −2.5 on first calls (`gap_vs_others` in `summary.json`). I kept the field version as the headline because it was logged first and the other tables here use it. The 95% catcher-bootstrap interval is −7.9 to +2.5 runs, and −7.2 to +3.2 for the first-call part alone. It covers which catchers were sampled, not error in the call model or run values. Refitting the call model with five random seeds moves the −2.8 between −1.9 and −3.6 (`results/elite_by_seed.csv`, also added afterwards). This interval, the cutoff table and the own-side credit below were added after the results were seen.
 
 The same first-call calculation run on seasons before ABS (also added afterwards) gives −0.3 runs (2023), −2.6 (2024) and +2.4 (2025). The 2026 first-call figure of −2.2 is inside that range.
 
