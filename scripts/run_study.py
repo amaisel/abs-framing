@@ -61,9 +61,12 @@ def style(ax):
 def fig_slopes(slopes: pd.DataFrame, out: Path):
     fig, ax = plt.subplots(figsize=(6.4, 3.6))
     colors = [ACCENT if p else PRE for p in slopes["post"]]
-    ax.bar(slopes["pair"], slopes["beta"], color=colors, width=0.6)
+    labels = [f"{pair}\n(ABS, after challenges)" if post else pair
+              for pair, post in zip(slopes["pair"], slopes["post"])]
+    ax.bar(labels, slopes["beta"], color=colors, width=0.6)
     for i, b in enumerate(slopes["beta"]):
         ax.text(i, b + 0.02, f"{b:.2f}", ha="center", color=INK, fontsize=9)
+    ax.set_ylim(0, slopes["beta"].max() + 0.08)  # room for the value labels
     ax.set_ylabel("Persistence slope", color=INK)
     ax.set_title("How much of a catcher's framing edge carries into next season",
                  loc="left", fontsize=10, color=INK)
@@ -81,9 +84,10 @@ def fig_breakeven(dv: pd.DataFrame, out: Path):
     for left, color, label in ((2, PRE, "2 challenges left"), (1, ACCENT, "1 challenge left")):
         d = dv[(dv["stage"] == 5) & (dv["left"] == left)]["dV"].iloc[0]
         ax.plot(rv, d / (d + rv), color=color, linewidth=2, label=f"{label}, 5th inning")
-    ax.plot(rv, 0.2 / (0.2 + rv), color=MUTED, linestyle="--", linewidth=1.2, label="Savant rule, dV = 0.2")
+    ax.plot(rv, 0.2 / (0.2 + rv), color=MUTED, linestyle="--", linewidth=1.2, label="Savant's rule (0.2 runs to hold)")
     ax.set_xlabel("Runs at stake if the call flips", color=INK)
     ax.set_ylabel("Win chance needed to challenge", color=INK)
+    ax.set_title("When a challenge is worth it: the chance of winning needed", loc="left", fontsize=10, color=INK)
     ax.legend(frameon=False, fontsize=8)
     style(ax)
     fig.tight_layout()

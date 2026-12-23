@@ -38,7 +38,7 @@ This isn't the model I planned. I redesigned it after loading the 2026 data, and
 
 ## How it was done
 
-- **Framing:** a model estimates how often each pitch would be called a strike from its location, the count and the batter's and pitcher's hands. Framing is the difference between that and what the umpire called, in runs. My numbers correlate 0.95 to 0.98 with Baseball Savant's published ones in every season.
+- **Framing:** a model estimates how often each pitch would be called a strike from its location, the count and the batter's and pitcher's hands. Framing is the difference between that and what the umpire called, in runs. My numbers correlate 0.95 to 0.98 with Baseball Savant's published ones in every season, but run about 2% to 16% larger.
 - **Usual slip:** measured on the four pairs of seasons before challenges. There is no untreated group of catchers, so this compares one season with history. It is not proof of cause.
 - **Challenges:** all 10,556 from Baseball Savant. My rebuilt strike zone agrees with every ruling that could be matched to a pitch.
 - **Plan first:** the [analysis plan](analysis-plan.md) was written before any 2026 pitch data was loaded, after reading early-season news coverage. Its headline measure turned out to include losses shared by every catcher, so I lead with a different one and [report both](mlb-details.md#1-framing).

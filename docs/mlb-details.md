@@ -11,6 +11,8 @@ For each season, a catcher's framing rate is regressed on the same catcher's rat
 | Umpire's first call | 0.40 | −0.16 (−0.41 to +0.17) |
 | After batters' successful challenges | 0.33 | −0.23 (−0.46 to +0.08) |
 
+![Share of a catcher's framing edge that carried into the next season, by pair of seasons](../results/fig_persistence.png)
+
 This compares one ABS season with history. It can't separate ABS from anything else that changed around the same time, and the bootstrap doesn't capture a shock common to the whole season.
 
 **One such change is umpire grading.** In 2025, a new labor agreement cut the buffer MLB allows when grading umpires' ball and strike calls [from two inches to three-quarters of an inch](https://www.cbssports.com/mlb/news/mlb-changed-its-evaluation-of-umpires-leading-to-fewer-called-strikes-on-edges-of-zone-per-report). That gives umpires a reason to call the edges more strictly, which could shrink framing without ABS. In this data the first-call spread fell from 1.28 to 1.12 runs per 1,000 called pitches between 2024 and 2025, before ABS arrived. Umpires may still have been adjusting in 2026, and this study can't separate that from ABS.
@@ -25,7 +27,7 @@ This compares one ABS season with history. It can't separate ABS from anything e
 
 The two measures disagree about 2026. Rates say most of the narrowing came in 2025. Season totals say it came in 2026, when the best catcher saved 10.5 runs, against 15.5 or more in every earlier season. Totals give more weight to regulars who catch the most, and regulars' rates did move closer together in 2026. The 2026 spread of totals is 70% of the 2025 spread (95% interval 51% to 105%, catcher bootstrap, `total_spread_ratio` in `summary.json`), so this too is suggestive, not settled. One catcher's 31.5-run season in 2025 drives part of it: without him the ratio is 84%.
 
-**Outside check.** This study's first-call framing runs correlate 0.95 to 0.98 with Baseball Savant's published framing runs in every season, 56 to 63 catchers a year (`scripts/check_vs_savant.py`, `results/savant_check.csv`).
+**Outside check.** This study's first-call framing runs correlate 0.95 to 0.98 with Baseball Savant's published framing runs in every season, 56 to 63 catchers a year. The scale is larger here: a one-run difference between catchers on Savant is 1.02 to 1.16 runs in this study, depending on the season (`scripts/check_vs_savant.py`, `results/savant_check.csv`).
 
 **Elite framers: the planned measure and why it isn't the headline.** The plan's headline was the raw gap for 2025's top-decile framers: their actual 2026 net framing minus a no-ABS prediction. Seven catchers made the top decile of 2025's 64 qualifiers (Bailey, Hedges, Kirk, Heineman, Wells, Raleigh and Moreno), and all seven qualified again in 2026. Their 2025 rate of 1.96 runs per 1,000 called pitches was predicted to regress to 1.09. They posted −0.60 after challenges, a raw gap of **−10.8 runs a season (1.1 wins, 155% of the predicted rate)**. On first calls alone, the raw gap is −2.8 runs (41% of the predicted rate).
 
@@ -66,6 +68,8 @@ Playing time doesn't settle it. In 2026, 2025's top-decile and bottom-decile fra
 **Data.** Savant's game feed lists 10,556 challenges. Batter totals match Savant's ABS leaderboard exactly (4,766 challenges, 2,328 overturns). Fielder totals are two challenges and one overturn short. Ten challenges sit on pitches with no called-pitch record: six automatic pitch-clock calls and four that Statcast logs as fouls. The rebuilt ABS zone agrees with the recorded result on all of the remaining 10,546. Three of those are batter challenges where Statcast records a ball, so the challenge is on the wrong side of the call. The replay drops them and uses 10,543. A later fix also leaves out 1,728 pitches where no challenge was possible (four games played without ABS, and position players pitching). None of the recorded challenges fell on those pitches.
 
 **Model.** A player challenges when their noisy view of the pitch clears a threshold. The threshold rises with what is at stake in keeping the challenge. Fitted this way, fielders read the pitch to within about ±1.9 inches and batters ±3.1. These likely overstate the noise, because the fit counts every reason not to challenge as noise, and a less noisy view would mean larger gaps below. Holding a team's last challenge is worth about 0.15 runs in the 1st inning, 0.10 in the 5th and 0.05 in the 8th. With both challenges in hand, spending one costs about half as much (0.08, 0.05 and 0.02). So for a flip worth 0.10 runs, a team with both challenges should act in the 1st at about a 46% chance of winning, and at 59% if it is down to its last. In the 8th those fall to about 18% and 32%.
+
+![Chance of winning needed to challenge, by runs at stake, in the 5th inning](../results/fig_breakeven.png)
 
 **Replay.** Every 2026 game is replayed on its real pitch stream, tracking each team's challenges as they are won and lost. At players' own fitted thresholds, the replay comes within 1% of the season's real challenge counts. For overturns it comes within 1.2% for fielders and 0.9% for batters. It earns 1.2% fewer runs than fielders did and 9.6% fewer than batters did, so batters choose their spots better than the model can see. By inning the fit is looser: batters' replayed challenges run 13% low in the 1st, 16% high in the 8th and 24% high in the 9th.
 
@@ -112,4 +116,4 @@ By team, the gap runs from −1.9 to 12.8 runs, with game-bootstrap intervals (a
 
 ## Reproduce
 
-`scripts/run_study.py --data-dir data` rebuilds everything in `results/` except the two Savant tables (`scripts/check_vs_savant.py`) and the seed table (`scripts/seed_check.py`). Data © MLB Advanced Media; derived tables only.
+`scripts/run_study.py --data-dir data` rebuilds everything in `results/` except the two Savant tables (`scripts/check_vs_savant.py`) and the seed table (`scripts/seed_check.py`). The library versions behind the published tables weren't recorded; `requirements-tested.txt` lists a set that passes the tests, but the MLB study hasn't been rerun from raw data with it. Data © MLB Advanced Media; derived tables only.

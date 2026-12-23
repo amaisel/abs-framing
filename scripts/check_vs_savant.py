@@ -2,7 +2,7 @@
 
 Reads ``results/catcher_seasons.csv``, pulls Savant's catcher framing
 leaderboard for 2021-2026 (qualified catchers), and writes
-``results/savant_check.csv`` (correlation by season) and
+``results/savant_check.csv`` (correlation and slope by season) and
 ``results/elite_catchers.csv`` (names of 2025's top-decile framers).
 
     python scripts/check_vs_savant.py
@@ -41,7 +41,9 @@ def main(results: Path = Path("results")) -> None:
         names.update(dict(zip(sv["id"], sv["name"])))
         m = cs[(cs["game_year"] == year) & cs["qualified"]].merge(sv, left_on="fielder_2", right_on="id")
         rows.append({"year": int(year), "catchers": len(m),
-                     "corr_initial_framing_vs_savant": float(np.corrcoef(m["frame_init"], m["rv_tot"])[0, 1])})
+                     "corr_initial_framing_vs_savant": float(np.corrcoef(m["frame_init"], m["rv_tot"])[0, 1]),
+                     # runs here per run on Savant: above 1 means a larger scale
+                     "slope_on_savant": float(np.polyfit(m["rv_tot"], m["frame_init"], 1)[0])})
         time.sleep(1)
     pd.DataFrame(rows).to_csv(results / "savant_check.csv", index=False)
 
