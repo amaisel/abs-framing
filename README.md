@@ -22,7 +22,7 @@ Baseball has tried two ways to automate the strike zone. In one, a robot calls e
 | MLB framing | The best framers' 2026 results against the slip seen in four earlier pairs of seasons. | One season and seven catchers, with no group untouched by the change to compare with. MLB also changed how it grades umpires in 2025. |
 | MLB challenges | A replay of every 2026 game under a better rule. | Rests on an estimate of how clearly players see the pitch. |
 
-Both analysis plans were written before the results: [Triple-A](docs/triple-a/analysis-plan.md), [MLB](docs/analysis-plan.md). Some things had been seen first, and the plans say so: walk and strikeout rates from 12 days of Triple-A games, and early-2026 news coverage of framing. Changes made afterwards are logged and labeled. [Full MLB methods and checks](docs/mlb-details.md).
+Both analysis plans were written before the results: [Triple-A](docs/triple-a/analysis-plan.md), [MLB](docs/analysis-plan.md). Some things had been seen first, and the plans say so: walk and strikeout rates from 12 days of Triple-A games, and early-2026 news coverage of framing. Changes made afterwards are logged and labeled. The largest is the MLB challenge model, which was redesigned after the 2026 data was loaded. [Full MLB methods and checks](docs/mlb-details.md).
 
 I built this with AI coding agents. Separate agents that hadn't done the work reviewed the plans, code and write-ups.
 

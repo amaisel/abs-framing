@@ -32,6 +32,8 @@ The size depends on how well players can really see the pitch, which has to be e
 
 *The ranges overlap, so this isn't a ranking of teams.*
 
+This isn't the model I planned. I redesigned it after loading the 2026 data, and revising it after the first results moved the gap from 142 runs to 193 (now 191).
+
 **For a front office:** this is a good reason to study your own club's challenge decisions. It isn't 6 runs to bank.
 
 ## How it was done
