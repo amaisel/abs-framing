@@ -29,7 +29,7 @@ I built this with AI coding agents. Separate agents that hadn't done the work re
 ## Run it
 
 ```bash
-pip install -e ".[dev]"
+pip install -e ".[dev]"                     # add -r requirements-tested.txt for the tested versions (Python 3.13)
 pytest -q                                   # 38 tests, about a minute
 python scripts/run_study.py --synthetic     # the MLB pipeline on simulated data with a known effect, into results/synthetic
 ```

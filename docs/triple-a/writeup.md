@@ -39,7 +39,7 @@ On the calls themselves, yes. On umpire days, a catcher 1 standard deviation bet
 
 On what happened in the plate appearances, the effects are too small to pin down:
 - **Walks (the confirmatory test):** on umpire days, a 1-SD better framer's pitchers walked 0.22 fewer batters per 100 plate appearances (SE 0.12). The robot changed that by −0.08 (−0.47 to +0.31). That interval contains both no change and full cancellation of the 0.22 benefit (+0.22), so this question is unanswered for walks.
-- **Strikeouts:** better framers got 0.50 more strikeouts per 100 plate appearances on umpire days, and the robot cut that by 0.69 (0.17 to 1.21; Holm p = 0.02). It is labeled suggestive rather than settled for two reasons: the version with framing averaged over each team's catchers, which no daily lineup choice can move, gives a cut of 0.34 (−0.13 to +0.82), and a cut larger than the umpire-day benefit would mean better framers get fewer strikeouts on robot days, which has no obvious mechanism.
+- **Strikeouts:** better framers got 0.50 more strikeouts per 100 plate appearances on umpire days, and the robot cut that by 0.69 (0.17 to 1.21; Holm p = 0.02). It is labeled suggestive rather than settled because the version with framing averaged over each team's catchers, which no daily lineup choice can move, gives a cut of 0.34 (−0.13 to +0.82).
 - **Runs per 27 outs:** robot change +0.18 (−0.07 to +0.43).
 
 Teams did not appear to start their better framer on umpire days. The difference in differences in best-framer share (late minus early in split weeks, minus the same in challenge weeks) was −0.7 points, under the plan's 5-point trigger, so the headline uses each game's catcher, as fixed before the results.
@@ -48,7 +48,7 @@ Teams did not appear to start their better framer on umpire days. The difference
 
 - **Estimand:** this is the effect of a scheduled robot game in a week that also had umpire games. Players who face both systems every week may play each one differently than under one system all season.
 - **Seen before the plan:** walk and strikeout rates over 12 days had been looked at: a raw gap of 1.2 walk points and −0.6 strikeout points. Walks became the primary outcome after that look. The estimate barely moves without those days (+1.08). Stage 1 also fit the question 2 model to get its standard error; the estimate was discarded without being looked at.
-- **Zone changes:** the robot's zone top moved from 51% to 53.5% of batter height between 2023 and 2024 ([Wikipedia](https://en.wikipedia.org/wiki/Automated_Ball-Strike_System)). The 2024-only estimate is close to the pooled one.
+- **Zone changes:** the robot's zone top moved from 51% to 53.5% of batter height between 2023 and 2024 ([Wikipedia](https://en.wikipedia.org/wiki/Automated_Ball-Strike_System)). From September 5, 2023, the zone was also [set from each batter's hips and back knee](https://www.espn.com/mlb/story/_/id/38301651/triple-robot-strike-zone-get-bigger-starting-tuesday) instead of height, and the pitch clock became a flat 17 seconds. So the split weeks cover three robot zones. The 2024-only estimate is close to the pooled one, and leaving out games from September 5, 2023 on gives +1.04 walks (+0.64 to +1.43) and −0.73 strikeouts (−1.24 to −0.22). That last check was added after the results were seen and isn't in the results tables.
 - **Data:** Savant may be missing a few tracked games, for example only 2 games on July 7, 2024. That would bias the estimate only if gaps differed between robot and umpire days.
 - **Challenges on the comparison side:** the International League allowed two challenges per team after June 24, 2024, against three in split weeks, so challenge-only weeks are not exactly the umpire days of split weeks.
 - **Framing measure:** framing uses final calls, so overturned challenges are hidden. That and measurement noise pull the question 2 slopes toward zero.
@@ -62,3 +62,5 @@ python scripts/triple_a/prepare.py      # stage 1: no outcome comparisons
 python scripts/triple_a/analyze.py      # stage 2: refuses unless the plan is final and committed
 python scripts/triple_a/figure.py       # the figure above, from the committed tables
 ```
+
+The library versions behind the published tables weren't recorded. With the versions in [`requirements-tested.txt`](../../requirements-tested.txt), a rerun from freshly downloaded data matches the question 1 tables exactly. Question 2 shifts slightly (walks −0.073 instead of −0.081 per 100 plate appearances, runs +0.19 instead of +0.18), which is about what reordering the input rows does to the framing model on its own. No conclusion changes.
