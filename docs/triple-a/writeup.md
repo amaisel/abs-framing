@@ -2,7 +2,7 @@
 
 *Triple-A baseball, 2023–2025: a robot umpire compared with a human umpire whose calls can be challenged.*
 
-**In weeks when Triple-A split its games, batters walked about 1.1 more times per 100 plate appearances when the robot called every pitch than when an umpire called them with challenges available (95% interval 0.7 to 1.5), and struck out about 0.8 fewer times (0.3 to 1.3).** Against the 10.8% walk rate of 2025, that is a rise of roughly 7% to 14%. Runs may have risen too, but the range includes no change (−0.03 to +0.49 per 27 outs).
+**In weeks when Triple-A split its games, batters walked about 1.1 more times per 100 plate appearances when the robot called every pitch than when an umpire called them with challenges available (95% interval 0.7 to 1.5), and struck out about 0.8 fewer times (0.3 to 1.3).** Intentional walks are excluded from the numerator and from plate appearances in all three plate appearance rates. Against the 10.8% walk rate of 2025, that is a rise of roughly 7% to 14%. Runs may have risen too, but the range includes no change (−0.03 to +0.49 per 27 outs).
 
 This matters because Triple-A tried both systems side by side before MLB chose challenges for 2026.
 
@@ -25,11 +25,11 @@ Data: Baseball Savant's Triple-A pitch data. 6,688 games were downloaded; 6,460 
 | Runs per 27 outs | 5.44 | +0.23 | −0.03 to +0.49 |
 | Pitches per plate appearance | 3.91 | +0.013 | −0.008 to +0.035 |
 
-Walks is the one main test, chosen in advance. The other three are adjusted for running several tests (Holm's method): strikeouts p = 0.007, runs p = 0.16, pitches p = 0.22. Standard errors are clustered by series. The runs interval rules out a drop of more than 0.03 runs per 27 outs and a rise of more than 0.49. For pitches, see the failed placebo below.
+Walks is the one main test, chosen in advance. The other three are adjusted for running several tests (Holm's method): strikeouts p = 0.007, runs p = 0.16, pitches p = 0.22. Standard errors are clustered by series. Under the design and its assumptions, the runs interval extends from a drop of 0.03 runs per 27 outs to a rise of 0.49. For pitches, see the failed placebo below.
 
 The ten pre-specified checks (`q1_robustness.csv`):
-- **Walks:** every version gives +0.93 to +1.11 points with intervals above zero, including six-game series only, games 1–3 as the robot days, a scheduling gap allowed to vary by month, and dropping the 12 days seen before the plan. 2024 alone, with one zone and the same season on both sides, gives +0.95 (+0.26 to +1.63).
-- **Strikeouts:** every version gives −0.75 to −0.88 points. The two versions that rest on 2024 alone have intervals that include zero (2024 only: −0.75, −1.59 to +0.09).
+- **Walks:** all nine non-placebo robustness versions give +0.93 to +1.11 points with intervals above zero, including six-game series only, games 1–3 as the robot days, a scheduling gap allowed to vary by month, and dropping the 12 days seen before the plan. 2024 alone, with one zone and the same season on both sides, gives +0.95 (+0.26 to +1.63).
+- **Strikeouts:** all nine non-placebo robustness versions give −0.75 to −0.88 points. The two versions that rest on 2024 alone have intervals that include zero (2024 only: −0.75, −1.59 to +0.09).
 - **Placebo (2025, with early-season weeks treated as fake split weeks):** walks +0.34 (−0.30 to +0.97), strikeouts +0.07 (−0.81 to +0.95), runs per 27 outs −0.16 (−0.58 to +0.25). None is distinguishable from zero, but the walk placebo's interval allows a calendar drift of up to about 1 point, so the main walk estimate leans on the assumption that the Tuesday–Thursday gap doesn't change with the season; the by-month check, which tests that directly, gives +1.11.
 - **The placebo fails for pitches per plate appearance:** −0.050 (−0.088 to −0.012). Under the plan's rule this means the weekday gap in pitches is not stable over the calendar, so the main pitches estimate is more uncertain than its interval shows.
 
