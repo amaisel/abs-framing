@@ -1,4 +1,5 @@
-"""Run the whole study and write tables and figures to ``results/``.
+"""Run the whole study and write tables and figures to ``results/``
+(``results/synthetic/`` for simulated data).
 
     python scripts/run_study.py --synthetic            # demo on simulated data
     python scripts/run_study.py --data-dir data        # real Statcast (see README)
@@ -136,12 +137,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--synthetic", action="store_true")
     ap.add_argument("--data-dir", default="data")
-    ap.add_argument("--out", default="results")
+    ap.add_argument("--out", default=None, help="default: results, or results/synthetic with --synthetic")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--boot", type=int, default=2000)
     ap.add_argument("--sims", type=int, default=20)
     args = ap.parse_args()
-    out = Path(args.out)
+    out = Path(args.out or ("results/synthetic" if args.synthetic else "results"))
     out.mkdir(parents=True, exist_ok=True)
 
     raw, ch = load(args)

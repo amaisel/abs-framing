@@ -30,8 +30,8 @@ I built this with AI coding agents. Separate agents that hadn't done the work re
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                                   # 37 tests, about a minute
-python scripts/run_study.py --synthetic     # the MLB pipeline on simulated data with a known effect
+pytest -q                                   # 38 tests, about a minute
+python scripts/run_study.py --synthetic     # the MLB pipeline on simulated data with a known effect, into results/synthetic
 ```
 
 On real data (Baseball Savant, about an hour of downloads for the MLB study and 30 minutes for Triple-A):
