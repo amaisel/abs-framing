@@ -6,7 +6,7 @@ Baseball has tried two ways to automate the strike zone. In one, a robot calls e
 
 ## What I found
 
-**1. In Triple-A, a robot calling every pitch meant more walks.** In weeks when Triple-A split its games between the two systems, batters walked about **1.1 more times per 100 plate appearances** in robot games (95% interval 0.7 to 1.5), a rise of roughly 10%. They also struck out about 0.8 fewer times (0.3 to 1.3). [Read the write-up](docs/triple-a/writeup.md).
+**1. In Triple-A, a robot calling every pitch meant more walks.** In weeks when Triple-A split its games between the two systems, batters walked about **1.1 more times per 100 plate appearances** in robot games (95% interval 0.7 to 1.5), a rise of roughly 10%. They also struck out about 0.8 fewer times (0.3 to 1.3). Both rates exclude intentional walks from plate appearances. [Read the write-up](docs/triple-a/writeup.md).
 
 ![Extra walks in robot-called games: the main estimate and ten checks](results/triple_a/fig_walks.png)
 
